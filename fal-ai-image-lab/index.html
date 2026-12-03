@@ -1922,6 +1922,37 @@
         return input;
       };
 
+      // ---------- Microsoft MAI-Image-2.7 (standard and flash share one schema) ----------
+
+      const maiSizeChoices = choices(["square_hd", "portrait_4_3", "landscape_4_3", "portrait_3_2", "landscape_3_2", "portrait_16_9", "landscape_16_9"]);
+
+      const maiOptions = (sizeDefault, sizeChoices) => [
+        { key: "image_size", label: "Image size", type: "select", default: sizeDefault, choices: sizeChoices },
+        { key: "resolution", label: "Resolution", type: "select", default: "1K", choices: choices(["1K", "2K"]) },
+        {
+          key: "background",
+          label: "Background (transparent needs png or webp)",
+          type: "select",
+          default: "opaque",
+          choices: [
+            { value: "opaque", label: "background: opaque" },
+            { value: "transparent", label: "background: transparent" },
+          ],
+        },
+        { key: "output_format", label: "Format", type: "select", default: "png", choices: imageFormatChoices },
+      ];
+
+      const maiTextOptions = maiOptions("square_hd", maiSizeChoices);
+      // Edit has no default size: leaving it unset follows the input image.
+      const maiEditOptions = maiOptions("", [{ value: "", label: "Auto (input image)" }, ...maiSizeChoices]);
+
+      const buildMaiInput = (input, options) => {
+        for (const key of ["image_size", "resolution", "background", "output_format"]) {
+          if (options[key]) input[key] = options[key];
+        }
+        return input;
+      };
+
       // ---------- Black Forest Labs FLUX 3.1 (standard and fast share one schema) ----------
 
       const flux31Options = [
@@ -2037,14 +2068,16 @@
           buildInput: ({ prompt, options, layout }) => build({ prompt }, options, supportsLayout ? layout : null),
         });
 
-      // Image-editing endpoint; requires at least one input image. `annotationKinds` lists the
-      // AnnotationEditor kinds it reads; `build` gets one annotation (or null) per input image.
-      const editModel = (endpoint, { options, build, annotationKinds = [] }) =>
+      // Image-editing endpoint; requires at least one input image (at most `maxImages`, if set).
+      // `annotationKinds` lists the AnnotationEditor kinds it reads; `build` gets one annotation
+      // (or null) per input image.
+      const editModel = (endpoint, { options, build, annotationKinds = [], maxImages }) =>
         new FalModelProvider({
           id: endpoint,
           label: endpoint,
           endpoint,
           annotationKinds,
+          maxImages,
           capabilities: { imageToImage: true },
           options,
           buildInput: ({ prompt, imageDataUrls, annotations, options }) => build({ prompt, image_urls: imageDataUrls }, options, annotations),
@@ -2061,6 +2094,11 @@
         editModel("openai/gpt-image-2.6/flare/edit", { options: openaiEditOptions, build: buildOpenaiEditInput, annotationKinds: ["mask", "markup"] }),
         textModel("openai/gpt-image-2.6/sunburst/text-to-image", { options: openaiTextOptions, build: buildOpenaiInput, editModelId: "openai/gpt-image-2.6/sunburst/edit" }),
         editModel("openai/gpt-image-2.6/sunburst/edit", { options: openaiEditOptions, build: buildOpenaiEditInput, annotationKinds: ["mask", "markup"] }),
+
+        textModel("microsoft/mai-image-2.7/text-to-image", { options: maiTextOptions, build: buildMaiInput, editModelId: "microsoft/mai-image-2.7/edit" }),
+        editModel("microsoft/mai-image-2.7/edit", { options: maiEditOptions, build: buildMaiInput, maxImages: 5 }),
+        textModel("microsoft/mai-image-2.7/flash/text-to-image", { options: maiTextOptions, build: buildMaiInput, editModelId: "microsoft/mai-image-2.7/flash/edit" }),
+        editModel("microsoft/mai-image-2.7/flash/edit", { options: maiEditOptions, build: buildMaiInput, maxImages: 5 }),
 
         textModel("blackforestlabs/flux-3.1/text-to-image", {
           options: flux31Options,
@@ -2664,11 +2702,12 @@
           if (!apiKey) return alert("Please provide an API Key.");
 
           const hasText = this.messages.some((m) => m.text.trim());
-          const hasImage = this.messages.some((m) => m.image);
+          const imageCount = this.messages.filter((m) => m.image).length;
 
-          if (!hasText && !hasImage) return alert("Please provide at least one message item.");
+          if (!hasText && !imageCount) return alert("Please provide at least one message item.");
           const model = this.model;
-          if (model.capabilities.imageToImage && !hasImage) return alert("This model requires at least one input image.");
+          if (model.capabilities.imageToImage && !imageCount) return alert("This model requires at least one input image.");
+          if (model.maxImages && imageCount > model.maxImages) return alert(`This model accepts at most ${model.maxImages} input images.`);
 
           this.saveCurrentOptions();
 
