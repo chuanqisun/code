@@ -350,11 +350,15 @@
         background-color: #1a73e8;
       }
 
+      .message-annotation-badge.boxes {
+        background-color: #188038;
+      }
+
       .message-annotation-badge.unused {
         background-color: #888;
       }
 
-      /* Mask / markup editor */
+      /* Mask / markup / boxes editor */
       .annot-backdrop {
         position: fixed;
         inset: 0;
@@ -439,6 +443,34 @@
 
       .annot-hint {
         font-size: 14px;
+        color: var(--color-text-secondary, #555);
+        white-space: pre-line;
+      }
+
+      .annot-box-panel {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: center;
+      }
+
+      .annot-box-panel input[type="text"] {
+        width: auto;
+        padding: 6px 8px;
+      }
+
+      .annot-box-panel .annot-box-label {
+        width: 10rem;
+      }
+
+      .annot-box-panel .annot-box-description {
+        flex: 1;
+        min-width: 16rem;
+      }
+
+      .annot-box-op {
+        font-size: 12px;
+        font-weight: bold;
         color: var(--color-text-secondary, #555);
       }
 
@@ -530,6 +562,7 @@
       <div class="action-buttons">
         <select id="model-select" title="model-select"></select>
         <span id="model-options"></span>
+        <button id="layout-button" title="layout-button: boxes that place objects in the generated image" hidden>Layout</button>
         <button id="generate-button" title="generate-button">Generate image</button>
         <button id="delete-all-outputs-button" title="delete-all-outputs-button">Delete all</button>
       </div>
@@ -661,21 +694,33 @@
         }
       }
 
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
       /**
-       * AnnotationEditor: modal for painting an edit mask or a markup annotation over an image.
+       * AnnotationEditor: modal for annotating an image with an edit mask, a markup drawing or layout boxes.
        *
-       *   const result = await AnnotationEditor.open({ imageUrl, annotation });
-       *   // { kind: "mask"|"markup", dataUrl } | null (removed) | undefined (cancelled)
+       *   const result = await AnnotationEditor.open({ imageUrl, annotation, kinds, defaultKind, boxOps, prompt });
+       *   // { kind: "mask"|"markup", dataUrl } | { kind: "boxes", boxes } | null (removed) | undefined (cancelled)
+       *
+       * `kinds` limits the modes offered, `boxOps` the box tools (see BoxAnnotator), and `prompt` is
+       * used to flag box labels the prompt never mentions.
        *
        * Brush/stroke sizes are expressed as a percentage of the image's long edge, so they look
        * the same on any resolution. The drawing canvas is natural-size; the base image is a
-       * separate <img> underneath and is never drawn into the exported canvas.
+       * separate <img> underneath and is never drawn into the exported canvas. Boxes are vector
+       * data (fractions of the image) drawn on the preview canvas.
        */
       class AnnotationEditor {
+        static KINDS = [
+          ["mask", "Mask"],
+          ["markup", "Markup"],
+          ["boxes", "Boxes"],
+        ];
         static MAX_HISTORY = 30;
         static MAX_HISTORY_BYTES = 400 * 1024 * 1024;
         static MASK_TINT = "#ff3b30"; // internal paint colour in mask mode (shown at 50% opacity)
 
+        // Box tools come from `boxOps` instead.
         static TOOLS = {
           mask: [
             ["brush", "Brush"],
@@ -694,27 +739,37 @@
         static HINTS = {
           mask: "Paint the area to change. White = edit, black = keep.",
           markup: "Draw circles, arrows and notes to guide the edit.",
+          boxes: "Drag to draw a box, then describe it. Drag a box or its corners to adjust; Delete removes the selected box. Write <label> in the prompt to refer to a box.",
         };
 
-        static open({ imageUrl, annotation } = {}) {
-          return new Promise((resolve) => new AnnotationEditor(imageUrl, annotation, resolve));
+        static open(config = {}) {
+          return new Promise((resolve) => new AnnotationEditor(config, resolve));
         }
 
-        constructor(imageUrl, annotation, resolve) {
+        constructor({ imageUrl, annotation, kinds = ["mask", "markup", "boxes"], defaultKind, boxOps = Object.keys(BoxAnnotator.OPS), prompt = "" }, resolve) {
           this.resolve = resolve;
           this.closed = false;
-          this.kind = annotation?.kind === "markup" ? "markup" : "mask";
-          this.tool = AnnotationEditor.TOOLS[this.kind][0][0];
+          this.kinds = kinds;
+          if (!kinds.includes(annotation?.kind)) annotation = null;
+          this.kind = annotation?.kind || (kinds.includes(defaultKind) ? defaultKind : kinds[0]);
+          this.tools = { ...AnnotationEditor.TOOLS, boxes: boxOps.map((op) => [op, BoxAnnotator.OPS[op]]) };
+          this.tool = this.tools[this.kind][0][0];
+          this.prompt = prompt;
           this.color = "#ff2d2d";
           this.sizes = { mask: 4, markup: 0.7 }; // % of long edge
           this.undoStack = [];
           this.redoStack = [];
           this.drag = null;
           this.prevFocus = document.activeElement;
+          this.boxLayer = new BoxAnnotator(this);
 
           this.buildDom();
           this.bindGlobal();
           this.loadImage(imageUrl, annotation);
+        }
+
+        get busy() {
+          return !!(this.drag || this.boxLayer.drag);
         }
 
         // ---------- DOM ----------
@@ -743,9 +798,10 @@
 
           const bar = this.el("div", "annot-toolbar", null, modal);
           this.modeGroup = this.el("div", "annot-group", null, bar);
+          this.modeGroup.hidden = this.kinds.length < 2;
           this.modeButtons = {};
-          for (const [kind, label] of [["mask", "Mask"], ["markup", "Markup"]]) {
-            this.modeButtons[kind] = this.button(label, () => this.setKind(kind), this.modeGroup);
+          for (const [kind, label] of AnnotationEditor.KINDS) {
+            if (this.kinds.includes(kind)) this.modeButtons[kind] = this.button(label, () => this.setKind(kind), this.modeGroup);
           }
           this.toolGroup = this.el("div", "annot-group", null, bar);
 
@@ -770,6 +826,7 @@
           this.button("Clear", () => this.clear(), acts);
 
           this.hint = this.el("div", "annot-hint", null, modal);
+          this.boxLayer.buildPanel(modal);
 
           this.stageWrap = this.el("div", "annot-stage-wrap", null, modal);
           this.loading = this.el("div", "annot-loading", "Loading…", this.stageWrap);
@@ -818,15 +875,18 @@
           const s = Math.min((window.innerWidth * 0.9) / this.w, (window.innerHeight * 0.7) / this.h, 2);
           this.stage.style.width = Math.max(1, Math.round(this.w * s)) + "px";
           this.stage.style.height = Math.max(1, Math.round(this.h * s)) + "px";
+          this.boxLayer.render(); // box strokes are sized in screen pixels
         }
 
         refreshUi() {
           const kind = this.kind;
+          const painting = kind !== "boxes";
           for (const k in this.modeButtons) this.modeButtons[k].classList.toggle("annot-active", k === kind);
-          this.hint.textContent = AnnotationEditor.HINTS[kind];
+          this.updateHint();
 
           this.toolGroup.textContent = "";
-          for (const [id, label] of AnnotationEditor.TOOLS[kind]) {
+          this.toolGroup.hidden = this.tools[kind].length < 2;
+          for (const [id, label] of this.tools[kind]) {
             const b = this.button(label, () => {
               this.tool = id;
               this.refreshUi();
@@ -836,15 +896,23 @@
 
           this.colorLabel.hidden = kind !== "markup";
           this.invertBtn.hidden = kind !== "mask";
-          this.sizeLabel.firstChild.textContent = kind === "mask" ? "Brush size" : "Stroke";
-          this.sizeInput.min = kind === "mask" ? 0.5 : 0.2;
-          this.sizeInput.max = kind === "mask" ? 15 : 3;
-          this.sizeInput.step = 0.1;
-          this.sizeInput.value = this.sizes[kind];
+          this.sizeLabel.hidden = !painting;
+          if (painting) {
+            this.sizeLabel.firstChild.textContent = kind === "mask" ? "Brush size" : "Stroke";
+            this.sizeInput.min = kind === "mask" ? 0.5 : 0.2;
+            this.sizeInput.max = kind === "mask" ? 15 : 3;
+            this.sizeInput.step = 0.1;
+            this.sizeInput.value = this.sizes[kind];
+          }
 
           this.undoBtn.disabled = !this.undoStack.length;
           this.redoBtn.disabled = !this.redoStack.length;
           if (this.layer) this.layer.style.opacity = kind === "mask" ? "0.5" : "1";
+          this.boxLayer.syncPanel();
+        }
+
+        updateHint() {
+          this.hint.textContent = this.kind === "boxes" ? this.boxLayer.hint() : AnnotationEditor.HINTS[this.kind];
         }
 
         // ---------- lifecycle ----------
@@ -855,15 +923,21 @@
             e.stopPropagation();
             if (e.type !== "keydown") return;
             const mod = e.ctrlKey || e.metaKey;
+            const typing = e.target.matches?.('input[type="text"]');
             if (e.key === "Escape") {
               e.preventDefault();
               this.finish(undefined);
+            } else if (typing) {
+              // Let text fields handle their own undo / delete keys.
             } else if (mod && e.key.toLowerCase() === "z") {
               e.preventDefault();
               e.shiftKey ? this.redo() : this.undo();
             } else if (mod && e.key.toLowerCase() === "y") {
               e.preventDefault();
               this.redo();
+            } else if ((e.key === "Delete" || e.key === "Backspace") && this.kind === "boxes") {
+              e.preventDefault();
+              this.boxLayer.deleteSelected();
             }
           };
           this.onResize = () => this.fit();
@@ -889,7 +963,7 @@
             if (this.closed) return;
             if (!img.naturalWidth || !img.naturalHeight) return img.onerror();
             this.buildStage();
-            if (annotation?.dataUrl) await this.restore(annotation);
+            if (annotation) await this.restore(annotation);
             if (this.closed) return;
             this.saveBtn.disabled = false;
             this.refreshUi();
@@ -902,8 +976,10 @@
           img.src = url;
         }
 
-        // Put a previously exported annotation back on the drawing layer.
+        // Put a previously exported annotation back into the editor.
         async restore(annotation) {
+          if (annotation.kind === "boxes") return this.boxLayer.setState(annotation.boxes);
+          if (!annotation.dataUrl) return;
           const prev = new Image();
           prev.src = annotation.dataUrl;
           try {
@@ -956,12 +1032,22 @@
 
         // ---------- history ----------
 
+        // Pixels for mask/markup, the box list for boxes.
+        historyState() {
+          return this.kind === "boxes" ? this.boxLayer.state() : this.snapshot();
+        }
+
+        applyHistoryState(state) {
+          if (this.kind === "boxes") this.boxLayer.setState(state);
+          else this.ctx.putImageData(state, 0, 0);
+        }
+
         snapshot() {
           return this.ctx.getImageData(0, 0, this.w, this.h);
         }
 
         pushUndo() {
-          this.undoStack.push(this.snapshot());
+          this.undoStack.push(this.historyState());
           this.redoStack = [];
           const bytes = this.w * this.h * 4;
           const max = Math.max(2, Math.min(AnnotationEditor.MAX_HISTORY, Math.floor(AnnotationEditor.MAX_HISTORY_BYTES / bytes)));
@@ -970,22 +1056,23 @@
         }
 
         undo() {
-          if (!this.undoStack?.length || this.drag) return;
-          this.redoStack.push(this.snapshot());
-          this.ctx.putImageData(this.undoStack.pop(), 0, 0);
+          if (!this.undoStack?.length || this.busy) return;
+          this.redoStack.push(this.historyState());
+          this.applyHistoryState(this.undoStack.pop());
           this.refreshUi();
         }
 
         redo() {
-          if (!this.redoStack?.length || this.drag) return;
-          this.undoStack.push(this.snapshot());
-          this.ctx.putImageData(this.redoStack.pop(), 0, 0);
+          if (!this.redoStack?.length || this.busy) return;
+          this.undoStack.push(this.historyState());
+          this.applyHistoryState(this.redoStack.pop());
           this.refreshUi();
         }
 
         // ---------- mode / bulk actions ----------
 
         isEmpty() {
+          if (this.kind === "boxes") return this.boxLayer.isEmpty();
           const d = this.snapshot().data;
           for (let i = 3; i < d.length; i += 4) if (d[i]) return false;
           return true;
@@ -996,18 +1083,23 @@
           if (!this.isEmpty()) {
             if (!confirm("Switching mode will clear the current drawing. Continue?")) return;
             this.ctx.clearRect(0, 0, this.w, this.h);
+            this.boxLayer.setState([]);
           }
           this.kind = kind;
-          this.tool = AnnotationEditor.TOOLS[kind][0][0];
+          this.tool = this.tools[kind][0][0];
           this.undoStack = [];
           this.redoStack = [];
+          this.pctx.clearRect(0, 0, this.w, this.h);
+          this.boxLayer.render();
           this.refreshUi();
         }
 
         clear() {
           if (!this.ctx || this.isEmpty()) return;
           this.pushUndo();
-          this.ctx.clearRect(0, 0, this.w, this.h);
+          if (this.kind === "boxes") this.boxLayer.setState([]);
+          else this.ctx.clearRect(0, 0, this.w, this.h);
+          this.refreshUi();
         }
 
         invert() {
@@ -1062,6 +1154,24 @@
           }
         }
 
+        // Arrow from a to b with a filled head `head` pixels long, in the context's current style.
+        static drawArrow(ctx, a, b, head) {
+          const ang = Math.atan2(b.y - a.y, b.x - a.x);
+          const ux = Math.cos(ang);
+          const uy = Math.sin(ang);
+          // Shaft stops inside the head so the round cap doesn't poke past the tip.
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x - ux * head * 0.8, b.y - uy * head * 0.8);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y);
+          ctx.lineTo(b.x - ux * head + uy * head * 0.45, b.y - uy * head - ux * head * 0.45);
+          ctx.lineTo(b.x - ux * head - uy * head * 0.45, b.y - uy * head + ux * head * 0.45);
+          ctx.closePath();
+          ctx.fill();
+        }
+
         drawShape(ctx, tool, a, b) {
           this.setStyle(ctx, false);
           const lw = ctx.lineWidth;
@@ -1077,20 +1187,7 @@
           } else if (tool === "arrow") {
             const len = Math.hypot(b.x - a.x, b.y - a.y);
             if (len < 1) return;
-            const head = Math.min(len, lw * 4 + Math.max(this.w, this.h) * 0.01);
-            const ang = Math.atan2(b.y - a.y, b.x - a.x);
-            const ux = Math.cos(ang);
-            const uy = Math.sin(ang);
-            // Shaft stops inside the head so the round cap doesn't poke past the tip.
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x - ux * head * 0.8, b.y - uy * head * 0.8);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(b.x, b.y);
-            ctx.lineTo(b.x - ux * head + uy * head * 0.45, b.y - uy * head - ux * head * 0.45);
-            ctx.lineTo(b.x - ux * head - uy * head * 0.45, b.y - uy * head + ux * head * 0.45);
-            ctx.closePath();
-            ctx.fill();
+            AnnotationEditor.drawArrow(ctx, a, b, Math.min(len, lw * 4 + Math.max(this.w, this.h) * 0.01));
           }
         }
 
@@ -1114,9 +1211,13 @@
         }
 
         onDown(e) {
-          if (this.drag || (e.pointerType === "mouse" && e.button !== 0)) return;
+          if (this.busy || (e.pointerType === "mouse" && e.button !== 0)) return;
           e.preventDefault();
           const p = this.point(e);
+          if (this.kind === "boxes") {
+            this.stage.setPointerCapture(e.pointerId);
+            return this.boxLayer.onDown(e.pointerId, p);
+          }
           if (this.tool === "text") return this.placeText(p);
           this.stage.setPointerCapture(e.pointerId);
           this.pushUndo();
@@ -1125,6 +1226,7 @@
         }
 
         onMove(e) {
+          if (this.kind === "boxes") return this.boxLayer.onMove(e.pointerId, this.point(e));
           const d = this.drag;
           if (!d || e.pointerId !== d.id) return;
           const events = e.getCoalescedEvents?.() ?? [];
@@ -1142,6 +1244,7 @@
         }
 
         onUp(e) {
+          if (this.kind === "boxes") return this.boxLayer.onUp(e.pointerId, this.point(e));
           const d = this.drag;
           if (!d || e.pointerId !== d.id) return;
           d.last = this.point(e);
@@ -1156,6 +1259,7 @@
         }
 
         onCancel(e) {
+          if (this.kind === "boxes") return this.boxLayer.onCancel(e.pointerId);
           const d = this.drag;
           if (!d || e.pointerId !== d.id) return;
           this.pctx.clearRect(0, 0, this.w, this.h);
@@ -1167,8 +1271,13 @@
         // ---------- export ----------
 
         save() {
-          if (!this.ctx || this.drag) return;
+          if (!this.ctx || this.busy) return;
           if (this.isEmpty()) return this.finish(null);
+          if (this.kind === "boxes") {
+            const problem = this.boxLayer.validate();
+            if (problem) return alert(problem);
+            return this.finish({ kind: "boxes", boxes: this.boxLayer.export() });
+          }
           let canvas = this.layer;
           if (this.kind === "mask") {
             // White where painted (alpha), opaque black elsewhere.
@@ -1192,6 +1301,372 @@
           this.finish({ kind: this.kind, dataUrl: canvas.toDataURL("image/png") });
         }
       }
+
+      /**
+       * BoxAnnotator: the "boxes" mode of AnnotationEditor. Keeps layout boxes as fractions of the
+       * image (0-1, origin top-left) and handles drawing, selecting, moving and resizing them.
+       *
+       * Entry: { op, label, description, ...rects }, where the rects depend on `op`:
+       *   place  -> box                      a new object goes here
+       *   remove -> source_box               an existing object to take out
+       *   move   -> source_box + target_box  an existing object and where it should end up
+       */
+      class BoxAnnotator {
+        static OPS = { place: "Place", remove: "Remove", move: "Move" };
+        static OP_HINTS = {
+          place: "Place: draw where a new object should go.",
+          remove: "Remove: draw around an object to take it out.",
+          move: "Move: draw around an object, then drag the dashed green copy to where it should go.",
+        };
+        static FIELDS = { place: ["box"], remove: ["source_box"], move: ["source_box", "target_box"] };
+        static COLORS = { box: "#1a73e8", source_box: "#d93025", target_box: "#188038" };
+        static MAX_BOXES = 32;
+        static LABEL_PATTERN = /^[A-Za-z][A-Za-z0-9_]*$/;
+        static MIN_DRAG_PX = 6; // screen pixels; shorter drags count as clicks
+        static HANDLE_PX = 8; // screen pixels around a corner that grab it for resizing
+
+        constructor(editor) {
+          this.editor = editor;
+          this.entries = [];
+          this.selected = null;
+          this.drag = null;
+        }
+
+        // ---------- state ----------
+
+        isEmpty() {
+          return !this.entries.length;
+        }
+
+        state() {
+          return structuredClone(this.entries);
+        }
+
+        setState(entries) {
+          this.entries = structuredClone(entries || []);
+          this.selected = null;
+          this.render();
+        }
+
+        select(entry) {
+          this.selected = entry;
+          this.editor.refreshUi();
+          this.render();
+        }
+
+        deleteSelected() {
+          if (!this.selected || this.drag) return;
+          this.editor.pushUndo();
+          this.entries = this.entries.filter((entry) => entry !== this.selected);
+          this.select(null);
+        }
+
+        validate() {
+          if (this.entries.length > BoxAnnotator.MAX_BOXES) return `At most ${BoxAnnotator.MAX_BOXES} boxes are allowed.`;
+          const seen = new Set();
+          for (const [i, entry] of this.entries.entries()) {
+            const fail = (message) => {
+              this.select(entry);
+              return `${entry.label ? `<${entry.label}>` : `Box ${i + 1}`}: ${message}`;
+            };
+            if (!entry.description.trim()) return fail("add a description of the object.");
+            if (entry.label && !BoxAnnotator.LABEL_PATTERN.test(entry.label)) return fail("a label must start with a letter.");
+            if (entry.label && seen.has(entry.label)) return fail("this label is used by another box.");
+            if (entry.label) seen.add(entry.label);
+          }
+          return null;
+        }
+
+        export() {
+          const round = (rect) => Object.fromEntries(Object.entries(rect).map(([k, v]) => [k, Math.round(v * 1e4) / 1e4]));
+          return this.entries.map((entry) => {
+            const out = { op: entry.op, label: entry.label, description: entry.description.trim() };
+            for (const field of BoxAnnotator.FIELDS[entry.op]) out[field] = round(entry[field]);
+            return out;
+          });
+        }
+
+        hint() {
+          const lines = [AnnotationEditor.HINTS.boxes, BoxAnnotator.OP_HINTS[this.editor.tool]];
+          const missing = this.entries.filter((e) => e.label && !this.editor.prompt.includes(`<${e.label}>`)).map((e) => `<${e.label}>`);
+          if (missing.length) lines.push(`Not mentioned in the prompt yet: ${missing.join(", ")}`);
+          return lines.join("\n");
+        }
+
+        // ---------- selection panel ----------
+
+        buildPanel(parent) {
+          const editor = this.editor;
+          const panel = (this.panel = editor.el("div", "annot-box-panel", null, parent));
+          this.opTag = editor.el("span", "annot-box-op", null, panel);
+          const field = (key, placeholder, maxLength, title) => {
+            const input = editor.el("input", `annot-box-${key}`, null, panel);
+            input.type = "text";
+            input.placeholder = placeholder;
+            input.title = title;
+            input.maxLength = maxLength;
+            input.addEventListener("focus", () => (this.editPending = true));
+            input.addEventListener("input", () => {
+              if (!this.selected) return;
+              const value = key === "label" ? input.value.replace(/[^A-Za-z0-9_]/g, "") : input.value;
+              if (input.value !== value) input.value = value;
+              if (this.editPending) {
+                editor.pushUndo(); // one undo step per edit session of a field
+                this.editPending = false;
+              }
+              this.selected[key] = value;
+              this.render();
+              editor.updateHint();
+            });
+            return input;
+          };
+          this.fields = [
+            [field("label", "label (optional)", 64, "Refer to this box in the prompt as <label>"), "label"],
+            [field("description", "Describe the object (required)", 500, "What goes in this box and how it looks"), "description"],
+          ];
+          this.deleteButton = editor.button("Delete box", () => this.deleteSelected(), panel);
+        }
+
+        // Always shown in boxes mode (disabled without a selection) so the stage doesn't jump.
+        syncPanel() {
+          this.panel.hidden = this.editor.kind !== "boxes";
+          const entry = this.selected;
+          this.opTag.textContent = entry ? BoxAnnotator.OPS[entry.op] : "No box selected";
+          for (const [input, key] of this.fields) {
+            input.disabled = !entry;
+            if (document.activeElement !== input) input.value = entry ? entry[key] : "";
+          }
+          this.deleteButton.disabled = !entry;
+        }
+
+        // ---------- geometry ----------
+
+        // Image pixels per screen pixel, so overlays look the same at any zoom.
+        scale() {
+          const width = this.editor.layer?.getBoundingClientRect().width;
+          return width ? this.editor.w / width : 1;
+        }
+
+        toFraction(p) {
+          return { x: clamp(p.x / this.editor.w, 0, 1), y: clamp(p.y / this.editor.h, 0, 1) };
+        }
+
+        static normalize(r) {
+          return {
+            x_min: Math.min(r.x_min, r.x_max),
+            y_min: Math.min(r.y_min, r.y_max),
+            x_max: Math.max(r.x_min, r.x_max),
+            y_max: Math.max(r.y_min, r.y_max),
+          };
+        }
+
+        static translate(r, dx, dy) {
+          dx = clamp(dx, -r.x_min, 1 - r.x_max);
+          dy = clamp(dy, -r.y_min, 1 - r.y_max);
+          return { x_min: r.x_min + dx, y_min: r.y_min + dy, x_max: r.x_max + dx, y_max: r.y_max + dy };
+        }
+
+        // `handle` is a corner like "nw"; that corner follows the pointer, the opposite one stays put.
+        static resize(r, handle, f) {
+          const out = { ...r };
+          if (handle.includes("w")) out.x_min = f.x;
+          if (handle.includes("e")) out.x_max = f.x;
+          if (handle.includes("n")) out.y_min = f.y;
+          if (handle.includes("s")) out.y_max = f.y;
+          return BoxAnnotator.normalize(out);
+        }
+
+        *rects() {
+          for (const entry of this.entries) for (const field of BoxAnnotator.FIELDS[entry.op]) yield { entry, field };
+        }
+
+        // Corner of the selected box first (keeps small boxes resizable), then the topmost box under the pointer.
+        hitTest(f) {
+          const tolX = (BoxAnnotator.HANDLE_PX * this.scale()) / this.editor.w;
+          const tolY = (BoxAnnotator.HANDLE_PX * this.scale()) / this.editor.h;
+          const all = [...this.rects()].reverse();
+          const ordered = [...all.filter((r) => r.entry === this.selected), ...all];
+          for (const { entry, field } of ordered) {
+            const r = entry[field];
+            const v = Math.abs(f.y - r.y_min) <= tolY ? "n" : Math.abs(f.y - r.y_max) <= tolY ? "s" : "";
+            const h = Math.abs(f.x - r.x_min) <= tolX ? "w" : Math.abs(f.x - r.x_max) <= tolX ? "e" : "";
+            if (v && h) return { entry, field, handle: v + h };
+            if (f.x >= r.x_min - tolX && f.x <= r.x_max + tolX && f.y >= r.y_min - tolY && f.y <= r.y_max + tolY) {
+              return { entry, field, handle: "move" };
+            }
+          }
+          return null;
+        }
+
+        // ---------- pointer ----------
+
+        onDown(id, p) {
+          const f = this.toFraction(p);
+          this.editor.modal.focus(); // leave the text fields so Delete acts on the box
+          const hit = this.hitTest(f);
+          this.drag = hit ? { id, ...hit, start: f, orig: { ...hit.entry[hit.field] } } : { id, handle: "draw", start: f, last: f };
+          this.select(hit?.entry || null);
+        }
+
+        onMove(id, p) {
+          const d = this.drag;
+          if (!d || d.id !== id) return;
+          const f = this.toFraction(p);
+          if (!d.moved) {
+            const dist = Math.hypot((f.x - d.start.x) * this.editor.w, (f.y - d.start.y) * this.editor.h);
+            if (dist < BoxAnnotator.MIN_DRAG_PX * this.scale()) return;
+            d.moved = true;
+            this.editor.pushUndo(); // only real drags create an undo step, not clicks that select
+          }
+          if (d.handle === "draw") d.last = f;
+          else if (d.handle === "move") d.entry[d.field] = BoxAnnotator.translate(d.orig, f.x - d.start.x, f.y - d.start.y);
+          else d.entry[d.field] = BoxAnnotator.resize(d.orig, d.handle, f);
+          this.render();
+        }
+
+        onUp(id, p) {
+          const d = this.drag;
+          if (!d || d.id !== id) return;
+          this.drag = null;
+          if (d.handle === "draw" && d.moved) this.finishDraw(d.start, this.toFraction(p));
+          this.editor.refreshUi();
+          this.render();
+        }
+
+        onCancel(id) {
+          const d = this.drag;
+          if (!d || d.id !== id) return;
+          this.drag = null;
+          if (d.moved) this.setState(this.editor.undoStack.pop());
+          this.editor.refreshUi();
+        }
+
+        finishDraw(a, b) {
+          const rect = BoxAnnotator.normalize({ x_min: a.x, y_min: a.y, x_max: b.x, y_max: b.y });
+          const minW = (BoxAnnotator.MIN_DRAG_PX * this.scale()) / this.editor.w;
+          const minH = (BoxAnnotator.MIN_DRAG_PX * this.scale()) / this.editor.h;
+          if (rect.x_max - rect.x_min < minW || rect.y_max - rect.y_min < minH || this.entries.length >= BoxAnnotator.MAX_BOXES) {
+            this.editor.undoStack.pop(); // nothing added: drop the speculative snapshot
+            if (this.entries.length >= BoxAnnotator.MAX_BOXES) alert(`At most ${BoxAnnotator.MAX_BOXES} boxes are allowed.`);
+            return;
+          }
+
+          const op = this.editor.tool;
+          const entry = { op, label: "", description: "" };
+          if (op === "place") entry.box = rect;
+          else entry.source_box = rect;
+          // Start the destination one box-width to the side; the user drags it into place.
+          if (op === "move") {
+            const width = rect.x_max - rect.x_min;
+            entry.target_box = BoxAnnotator.translate(rect, rect.x_max + width <= 1 ? width : -width, 0);
+          }
+          this.entries.push(entry);
+          this.select(entry);
+          this.fields[1][0].focus();
+        }
+
+        // ---------- rendering ----------
+
+        render() {
+          const { pctx: ctx, w, h } = this.editor;
+          if (!ctx || this.editor.kind !== "boxes") return;
+          ctx.clearRect(0, 0, w, h);
+          const s = this.scale();
+          ctx.save();
+          ctx.lineCap = ctx.lineJoin = "round";
+          ctx.font = `bold ${12 * s}px sans-serif`;
+          ctx.textBaseline = "top";
+          this.entries.forEach((entry, i) => this.drawEntry(ctx, entry, i, s));
+
+          const d = this.drag;
+          if (d?.handle === "draw" && d.moved) {
+            const r = this.toPixels(BoxAnnotator.normalize({ x_min: d.start.x, y_min: d.start.y, x_max: d.last.x, y_max: d.last.y }));
+            ctx.strokeStyle = BoxAnnotator.COLORS[this.editor.tool === "place" ? "box" : "source_box"];
+            ctx.lineWidth = 2 * s;
+            ctx.setLineDash([6 * s, 4 * s]);
+            ctx.strokeRect(r.x, r.y, r.w, r.h);
+          }
+          ctx.restore();
+        }
+
+        toPixels(r) {
+          const { w, h } = this.editor;
+          return { x: r.x_min * w, y: r.y_min * h, w: (r.x_max - r.x_min) * w, h: (r.y_max - r.y_min) * h };
+        }
+
+        drawEntry(ctx, entry, index, s) {
+          const selected = entry === this.selected;
+          const name = entry.label ? `<${entry.label}>` : entry.description.trim().slice(0, 24) || `box ${index + 1}`;
+
+          for (const field of BoxAnnotator.FIELDS[entry.op]) {
+            const r = this.toPixels(entry[field]);
+            const color = BoxAnnotator.COLORS[field];
+            ctx.strokeStyle = ctx.fillStyle = color;
+            ctx.lineWidth = (selected ? 3 : 2) * s;
+            ctx.setLineDash(field === "target_box" ? [6 * s, 4 * s] : []);
+            ctx.strokeRect(r.x, r.y, r.w, r.h);
+            ctx.setLineDash([]);
+
+            if (entry.op === "remove") {
+              ctx.lineWidth = 1 * s;
+              ctx.beginPath();
+              ctx.moveTo(r.x, r.y);
+              ctx.lineTo(r.x + r.w, r.y + r.h);
+              ctx.moveTo(r.x + r.w, r.y);
+              ctx.lineTo(r.x, r.y + r.h);
+              ctx.stroke();
+            }
+
+            const prefix = field === "target_box" ? "→ " : entry.op === "remove" ? "remove " : "";
+            this.drawTag(ctx, prefix + name, r.x, r.y, color, s);
+
+            if (selected) {
+              const size = 8 * s;
+              ctx.fillStyle = "#fff";
+              ctx.lineWidth = 1.5 * s;
+              for (const [cx, cy] of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) {
+                ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
+                ctx.strokeRect(cx - size / 2, cy - size / 2, size, size);
+              }
+            }
+          }
+
+          if (entry.op === "move") {
+            const center = (r) => ({ x: ((r.x_min + r.x_max) / 2) * this.editor.w, y: ((r.y_min + r.y_max) / 2) * this.editor.h });
+            const a = center(entry.source_box);
+            const b = center(entry.target_box);
+            const len = Math.hypot(b.x - a.x, b.y - a.y);
+            if (len > 1) {
+              ctx.strokeStyle = ctx.fillStyle = BoxAnnotator.COLORS.target_box;
+              ctx.lineWidth = 2 * s;
+              AnnotationEditor.drawArrow(ctx, a, b, Math.min(len, 12 * s));
+            }
+          }
+        }
+
+        drawTag(ctx, text, x, y, color, s) {
+          const pad = 3 * s;
+          const width = ctx.measureText(text).width + pad * 2;
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, width, 12 * s + pad * 2);
+          ctx.fillStyle = "#fff";
+          ctx.fillText(text, x + pad, y + pad);
+        }
+      }
+
+      // Merge the input items into one prompt plus the image list; `annotations[i]` belongs to image i.
+      const collectMessageInput = (messages) => {
+        const prompt = messages
+          .map((m) => m.text.trim())
+          .filter(Boolean)
+          .join("\n\n");
+        const images = messages.filter((m) => m.image).map((m) => m.image);
+        return {
+          prompt,
+          imageDataUrls: images.map((image) => image.dataUrl),
+          annotations: images.map((image) => image.annotation || null),
+        };
+      };
 
       class FalModelProvider {
         constructor(definition) {
@@ -1257,22 +1732,16 @@
           return result;
         }
 
-        buildMessagesInput(messages) {
-          const nonEmpty = messages.filter((m) => m.text.trim() || m.image);
-          const prompt = nonEmpty
-            .map((m) => m.text.trim())
-            .filter(Boolean)
-            .join("\n\n");
-          const imageMessages = nonEmpty.filter((m) => m.image);
-          const imageDataUrls = imageMessages.map((m) => m.image.dataUrl);
-          const annotation = imageMessages[0]?.image.annotation || null;
-          return { prompt, imageDataUrls, annotation };
+        // Mask/markup describe the image being edited (the first one); boxes may sit on any reference.
+        usesAnnotation(kind, isFirstImage) {
+          return (this.annotationKinds || []).includes(kind) && (kind === "boxes" || isFirstImage);
         }
 
-        buildRequestInput(messages, options) {
-          const { prompt, imageDataUrls, annotation } = this.buildMessagesInput(messages);
+        // `layout` is the text-to-image box layout, used by models with `supportsLayout`.
+        buildRequestInput({ messages, options, layout }) {
+          const { prompt, imageDataUrls, annotations } = collectMessageInput(messages);
           return {
-            ...this.buildInput({ prompt, imageDataUrls, annotation, options }),
+            ...this.buildInput({ prompt, imageDataUrls, annotations, layout, options }),
             sync_mode: true,
           };
         }
@@ -1445,8 +1914,9 @@
       };
 
       // Mask / markup belong to the first input image (the image being edited).
-      const buildOpenaiEditInput = (input, options, annotation) => {
+      const buildOpenaiEditInput = (input, options, annotations) => {
         buildOpenaiInput(input, options);
+        const annotation = annotations[0];
         if (annotation?.kind === "mask") input.mask_url = annotation.dataUrl;
         if (annotation?.kind === "markup") input.markup_image_url = annotation.dataUrl;
         return input;
@@ -1489,6 +1959,31 @@
         return input;
       };
 
+      // Box annotation entry (see BoxAnnotator) -> FLUX `bounding_boxes` item.
+      const toFluxBox = ({ op, label, description, box, source_box, target_box }, sourceImageIndex) => {
+        const out = { description };
+        if (label) out.label = label;
+        if (op === "place") return { ...out, box };
+        out.source_image_index = sourceImageIndex;
+        out.source_box = source_box;
+        if (op === "move") out.target_box = target_box;
+        return out;
+      };
+
+      const buildFlux31TextInput = (input, options, layout) => {
+        buildFlux31Input(input, options);
+        if (layout?.boxes?.length) input.bounding_boxes = layout.boxes.map((entry) => toFluxBox(entry));
+        return input;
+      };
+
+      // Boxes on reference image i refer to `image_urls[i]`.
+      const buildFlux31EditInput = (input, options, annotations) => {
+        buildFlux31Input(input, options);
+        const boxes = annotations.flatMap((a, i) => (a?.kind === "boxes" ? a.boxes.map((entry) => toFluxBox(entry, i)) : []));
+        if (boxes.length) input.bounding_boxes = boxes;
+        return input;
+      };
+
       // ---------- Black Forest Labs FLUX 3 Klein (no 3.1 equivalent) ----------
 
       const kleinSizeChoices = [
@@ -1528,27 +2023,31 @@
 
       // ---------- Model registry ----------
 
-      // Text-to-image endpoint. `editModelId` is where "Use as input" switches to.
-      const textModel = (endpoint, { options, build, editModelId }) =>
+      // Text-to-image endpoint. `editModelId` is where "Use as input" switches to;
+      // `supportsLayout` shows the Layout button and passes its boxes to `build`.
+      const textModel = (endpoint, { options, build, editModelId, supportsLayout = false }) =>
         new FalModelProvider({
           id: endpoint,
           label: endpoint,
           endpoint,
           editModelId,
+          supportsLayout,
           capabilities: { imageToImage: false },
           options,
-          buildInput: ({ prompt, options }) => build({ prompt }, options),
+          buildInput: ({ prompt, options, layout }) => build({ prompt }, options, supportsLayout ? layout : null),
         });
 
-      // Image-editing endpoint; requires at least one input image.
-      const editModel = (endpoint, { options, build }) =>
+      // Image-editing endpoint; requires at least one input image. `annotationKinds` lists the
+      // AnnotationEditor kinds it reads; `build` gets one annotation (or null) per input image.
+      const editModel = (endpoint, { options, build, annotationKinds = [] }) =>
         new FalModelProvider({
           id: endpoint,
           label: endpoint,
           endpoint,
+          annotationKinds,
           capabilities: { imageToImage: true },
           options,
-          buildInput: ({ prompt, imageDataUrls, annotation, options }) => build({ prompt, image_urls: imageDataUrls }, options, annotation),
+          buildInput: ({ prompt, imageDataUrls, annotations, options }) => build({ prompt, image_urls: imageDataUrls }, options, annotations),
         });
 
       const MODELS = [
@@ -1559,14 +2058,24 @@
         editModel("google/nano-banana-lite/edit", { options: nanoBananaLiteOptions, build: buildGoogleInput }),
 
         textModel("openai/gpt-image-2.6/flare/text-to-image", { options: openaiTextOptions, build: buildOpenaiInput, editModelId: "openai/gpt-image-2.6/flare/edit" }),
-        editModel("openai/gpt-image-2.6/flare/edit", { options: openaiEditOptions, build: buildOpenaiEditInput }),
+        editModel("openai/gpt-image-2.6/flare/edit", { options: openaiEditOptions, build: buildOpenaiEditInput, annotationKinds: ["mask", "markup"] }),
         textModel("openai/gpt-image-2.6/sunburst/text-to-image", { options: openaiTextOptions, build: buildOpenaiInput, editModelId: "openai/gpt-image-2.6/sunburst/edit" }),
-        editModel("openai/gpt-image-2.6/sunburst/edit", { options: openaiEditOptions, build: buildOpenaiEditInput }),
+        editModel("openai/gpt-image-2.6/sunburst/edit", { options: openaiEditOptions, build: buildOpenaiEditInput, annotationKinds: ["mask", "markup"] }),
 
-        textModel("blackforestlabs/flux-3.1/text-to-image", { options: flux31Options, build: buildFlux31Input, editModelId: "blackforestlabs/flux-3.1/edit-image" }),
-        editModel("blackforestlabs/flux-3.1/edit-image", { options: flux31Options, build: buildFlux31Input }),
-        textModel("blackforestlabs/flux-3.1/fast/text-to-image", { options: flux31Options, build: buildFlux31Input, editModelId: "blackforestlabs/flux-3.1/fast/edit-image" }),
-        editModel("blackforestlabs/flux-3.1/fast/edit-image", { options: flux31Options, build: buildFlux31Input }),
+        textModel("blackforestlabs/flux-3.1/text-to-image", {
+          options: flux31Options,
+          build: buildFlux31TextInput,
+          editModelId: "blackforestlabs/flux-3.1/edit-image",
+          supportsLayout: true,
+        }),
+        editModel("blackforestlabs/flux-3.1/edit-image", { options: flux31Options, build: buildFlux31EditInput, annotationKinds: ["boxes"] }),
+        textModel("blackforestlabs/flux-3.1/fast/text-to-image", {
+          options: flux31Options,
+          build: buildFlux31TextInput,
+          editModelId: "blackforestlabs/flux-3.1/fast/edit-image",
+          supportsLayout: true,
+        }),
+        editModel("blackforestlabs/flux-3.1/fast/edit-image", { options: flux31Options, build: buildFlux31EditInput, annotationKinds: ["boxes"] }),
         textModel("blackforestlabs/flux-3/klein/text-to-image", {
           options: kleinOptions("square_hd", kleinSizeChoices),
           build: buildKleinInput,
@@ -1589,6 +2098,7 @@
           this.nextOutputId = 1;
           this.selectedModelId = MODELS[0].id;
           this.optionState = {};
+          this.layout = null; // { kind: "boxes", boxes } for text-to-image models with `supportsLayout`
           this.elapsedTimer = null;
 
           this.store = createStore(FalImageLab.DB_NAME, FalImageLab.STORE_NAME);
@@ -1611,6 +2121,7 @@
             outputContainer: document.getElementById("output-container"),
             modelSelect: document.getElementById("model-select"),
             modelOptions: document.getElementById("model-options"),
+            layoutButton: document.getElementById("layout-button"),
             generateButton: document.getElementById("generate-button"),
             deleteAllOutputsButton: document.getElementById("delete-all-outputs-button"),
           };
@@ -1648,6 +2159,8 @@
           const savedOptions = (await get("optionState", this.store)) || {};
           this.optionState = Object.fromEntries(Object.entries(savedOptions).filter(([id]) => MODELS.some((m) => m.id === id)));
 
+          this.layout = (await get("layout", this.store)) || null;
+
           const messages = await get("messages", this.store);
           if (Array.isArray(messages)) {
             this.messages = messages;
@@ -1670,6 +2183,7 @@
           this.elements.deleteAllButton.addEventListener("click", () => this.deleteAllMessages());
           this.elements.generateButton.addEventListener("click", () => this.handleGenerate());
           this.elements.deleteAllOutputsButton.addEventListener("click", () => this.deleteAllOutputs());
+          this.elements.layoutButton.addEventListener("click", () => this.editLayout());
 
           this.elements.modelSelect.addEventListener("change", () => this.selectModel(this.elements.modelSelect.value));
         }
@@ -1680,6 +2194,7 @@
           this.elements.modelSelect.value = id;
           set("selectedModelId", id, this.store);
           this.renderModelControls();
+          this.renderMessages(); // annotation badges depend on the model
         }
 
         renderModelControls() {
@@ -1687,6 +2202,30 @@
           this.model.renderOptionControls(this.elements.modelOptions, state, () => {
             this.saveCurrentOptions();
           });
+          this.renderLayoutButton();
+        }
+
+        renderLayoutButton() {
+          const count = this.layout?.boxes.length || 0;
+          this.elements.layoutButton.hidden = !this.model.supportsLayout;
+          this.elements.layoutButton.textContent = count ? `Layout (${count})` : "Layout";
+        }
+
+        // Sketch boxes on a blank canvas in the chosen aspect ratio; shared by all layout-capable models.
+        async editLayout() {
+          const { aspect_ratio: aspectRatio } = this.model.readOptions(this.elements.modelOptions);
+          const result = await AnnotationEditor.open({
+            imageUrl: FalImageLab.blankCanvas(aspectRatio),
+            annotation: this.layout,
+            kinds: ["boxes"],
+            boxOps: ["place"],
+            prompt: collectMessageInput(this.messages).prompt,
+          });
+          if (result === undefined) return; // cancelled
+
+          this.layout = result;
+          set("layout", this.layout, this.store);
+          this.renderLayoutButton();
         }
 
         saveCurrentOptions() {
@@ -1767,12 +2306,15 @@
 
           const annotation = message.image?.annotation;
           if (annotation) {
-            // Only the first input image is edited, so only its mask/markup is sent.
+            const { kind } = annotation;
             const isFirstImage = this.messages.find((m) => m.image)?.id === message.id;
+            const used = this.model.usesAnnotation(kind, isFirstImage);
             const badge = document.createElement("span");
-            badge.className = `message-annotation-badge ${annotation.kind}${isFirstImage ? "" : " unused"}`;
-            badge.title = isFirstImage ? `${annotation.kind} attached` : `${annotation.kind} ignored: only the first image's ${annotation.kind} is sent`;
-            badge.textContent = annotation.kind;
+            badge.className = `message-annotation-badge ${kind}${used ? "" : " unused"}`;
+            if (used) badge.title = `${kind} attached`;
+            else if (this.model.annotationKinds?.includes(kind)) badge.title = `${kind} ignored: only the first image's ${kind} is sent`;
+            else badge.title = `${kind} ignored: ${this.model.id} doesn't use ${kind}`;
+            badge.textContent = kind === "boxes" ? `boxes (${annotation.boxes.length})` : kind;
             item.appendChild(badge);
           }
 
@@ -1841,7 +2383,7 @@
             const annotateButton = document.createElement("button");
             annotateButton.className = "message-button";
             annotateButton.innerHTML = "🖌️";
-            annotateButton.title = "edit-mask-or-markup (GPT Image 2.6 edit; applies to the first image)";
+            annotateButton.title = "annotate: mask or markup (GPT Image edit, first image) or layout boxes (FLUX 3.1 edit)";
             annotateButton.addEventListener("click", () => this.editAnnotation(message.id));
             buttonsContainer.appendChild(annotateButton);
           }
@@ -1859,6 +2401,8 @@
           const result = await AnnotationEditor.open({
             imageUrl: message.image.dataUrl,
             annotation: message.image.annotation || null,
+            defaultKind: this.model.annotationKinds?.[0],
+            prompt: collectMessageInput(this.messages).prompt,
           });
           if (result === undefined) return; // cancelled
 
@@ -2129,7 +2673,7 @@
           this.saveCurrentOptions();
 
           const parameters = this.optionState[model.id] || {};
-          const input = model.buildRequestInput(this.messages, parameters);
+          const input = model.buildRequestInput({ messages: this.messages, options: parameters, layout: this.layout });
           const outputId = this.addOutput({ model, parameters, input });
 
           try {
@@ -2158,6 +2702,19 @@
           if (elapsedMs == null) return "unknown";
           if (elapsedMs < 1000) return `${elapsedMs}ms`;
           return `${(elapsedMs / 1000).toFixed(1)}s`;
+        }
+
+        // A plain image in the given aspect ratio ("auto" -> square) to sketch a layout on.
+        static blankCanvas(aspectRatio) {
+          const [aw, ah] = /^\d+:\d+$/.test(aspectRatio || "") ? aspectRatio.split(":").map(Number) : [1, 1];
+          const scale = 1024 / Math.max(aw, ah);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(aw * scale);
+          canvas.height = Math.round(ah * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#fafafa";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL("image/png");
         }
 
         static isVectorOrAnimated(url) {
