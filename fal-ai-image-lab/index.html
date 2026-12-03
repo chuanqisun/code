@@ -304,15 +304,6 @@
         margin-bottom: 8px;
       }
 
-      .output-meta {
-        color: var(--color-text-secondary);
-        font-size: 12px;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        margin-top: 8px;
-        font-family: monospace;
-      }
-
       .output-item-buttons {
         border-left: 1px solid var(--color-border-medium);
         grid-column: 2 / 3;
@@ -1248,8 +1239,8 @@
             const el = container.querySelector(`[data-option-key="${option.key}"]`);
             if (!el) continue;
 
-            if (option.type === "number") result[option.key] = Number(el.value);
-            else result[option.key] = el.value;
+            // Keep blank number fields blank (Number("") is 0, which would send e.g. seed: 0).
+            result[option.key] = option.type === "number" && el.value !== "" ? Number(el.value) : el.value;
           }
 
           return result;
@@ -1267,13 +1258,15 @@
           return { prompt, imageDataUrls, annotation };
         }
 
-        async generate({ client, messages, options }) {
+        buildRequestInput(messages, options) {
           const { prompt, imageDataUrls, annotation } = this.buildMessagesInput(messages);
-          const input = {
+          return {
             ...this.buildInput({ prompt, imageDataUrls, annotation, options }),
             sync_mode: true,
           };
+        }
 
+        async generate(client, input) {
           const data = await client.run(this.endpoint, input);
           return this.normalizeResult(data, input);
         }
@@ -1298,18 +1291,15 @@
         }
       }
 
-      const aspectChoices = ["1:1", "3:2", "4:3", "16:9", "9:16"].map((v) => ({ value: v, label: v }));
+      // ---------- Model option helpers ----------
 
-      const googleAspectChoices = ["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "4:1", "1:4", "8:1", "1:8"].map((v) => ({
-        value: v,
-        label: v,
-      }));
+      const choices = (values) => values.map((v) => ({ value: v, label: v }));
+      const isSet = (value) => value !== undefined && value !== null && value !== "";
+      const imageFormatChoices = choices(["png", "jpeg", "webp"]);
 
-      const googleFormatChoices = [
-        { value: "png", label: "png" },
-        { value: "jpeg", label: "jpeg" },
-        { value: "webp", label: "webp" },
-      ];
+      // ---------- Google Nano Banana ----------
+
+      const googleAspectChoices = choices(["auto", "21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16", "4:1", "1:4", "8:1", "1:8"]);
 
       const googleSafetyChoices = [
         { value: "1", label: "strictest (1)" },
@@ -1320,142 +1310,78 @@
         { value: "6", label: "unfiltered (6)" },
       ];
 
-      const googleThinkingChoices = [
-        { value: "", label: "No thinking" },
-        { value: "minimal", label: "Minimal" },
-        { value: "high", label: "High" },
-      ];
-
       const googleLimitGenerationsChoices = [
         { value: "true", label: "Limit (true)" },
         { value: "false", label: "No Limit (false)" },
       ];
 
-      const googleModelOptions = [
+      // Lite models accept an empty thinking level (no thinking); 2.1 always thinks.
+      const nanoBananaLiteThinking = {
+        default: "",
+        choices: [
+          { value: "", label: "No thinking" },
+          { value: "minimal", label: "Minimal" },
+          { value: "high", label: "High" },
+        ],
+      };
+
+      const nanoBanana21Thinking = {
+        default: "medium",
+        choices: [
+          { value: "minimal", label: "Thinking: minimal" },
+          { value: "medium", label: "Thinking: medium" },
+          { value: "high", label: "Thinking: high" },
+        ],
+      };
+
+      const googleOptions = ({ thinking, resolution = false, webSearch = false }) => [
         { key: "aspect_ratio", label: "Aspect Ratio", type: "select", default: "auto", choices: googleAspectChoices },
-        { key: "output_format", label: "Format", type: "select", default: "png", choices: googleFormatChoices },
+        ...(resolution ? [{ key: "resolution", label: "Resolution", type: "select", default: "1K", choices: choices(["1K", "2K", "4K"]) }] : []),
+        { key: "output_format", label: "Format", type: "select", default: "png", choices: imageFormatChoices },
         { key: "safety_tolerance", label: "Safety Level", type: "select", default: "4", choices: googleSafetyChoices },
         { key: "num_images", label: "Number of Images", type: "number", default: 1, min: 1, max: 4 },
-        { key: "thinking_level", label: "Thinking Level", type: "select", default: "", choices: googleThinkingChoices },
+        { key: "thinking_level", label: "Thinking Level", type: "select", default: thinking.default, choices: thinking.choices },
         { key: "limit_generations", label: "Limit Generations", type: "select", default: "true", choices: googleLimitGenerationsChoices },
+        ...(webSearch
+          ? [
+              {
+                key: "enable_web_search",
+                label: "Web Search",
+                type: "select",
+                default: "false",
+                choices: [
+                  { value: "false", label: "Web search: off" },
+                  { value: "true", label: "Web search: on" },
+                ],
+              },
+            ]
+          : []),
         { key: "seed", label: "Seed (number)", type: "number", default: "" },
         { key: "system_prompt", label: "System Prompt", type: "text", default: "" },
       ];
 
-      const fluxSizeChoices = [
-        { value: "square", label: "Square" },
-        { value: "square_hd", label: "Square HD" },
-        { value: "portrait_4_3", label: "Portrait 4:3" },
-        { value: "portrait_16_9", label: "Portrait 16:9" },
-        { value: "landscape_4_3", label: "Landscape 4:3" },
-        { value: "landscape_16_9", label: "Landscape 16:9" },
-      ];
+      const nanoBanana21Options = googleOptions({ thinking: nanoBanana21Thinking, resolution: true, webSearch: true });
+      const nanoBananaLiteOptions = googleOptions({ thinking: nanoBananaLiteThinking });
 
-      const flux3AspectChoices = ["auto", "21:9", "2:1", "16:9", "3:2", "7:5", "4:3", "5:4", "1:1", "4:5", "3:4", "5:7", "2:3", "9:16", "1:2"].map((v) => ({
-        value: v,
-        label: v,
-      }));
-
-      const flux3ResolutionChoices = [
-        { value: "512sq", label: "512sq" },
-        { value: "768sq", label: "768sq" },
-        { value: "1k", label: "1k" },
-        { value: "2k", label: "2k" },
-        { value: "4k", label: "4k" },
-      ];
-
-      const flux3FormatChoices = [
-        { value: "jpeg", label: "jpeg" },
-        { value: "png", label: "png" },
-      ];
-
-      const flux3SafetyChoices = [
-        { value: "0", label: "0 (strictest)" },
-        { value: "1", label: "1" },
-        { value: "2", label: "2 (default)" },
-        { value: "3", label: "3" },
-        { value: "4", label: "4 (lenient)" },
-      ];
-
-      const kleinFormatChoices = [
-        { value: "png", label: "png" },
-        { value: "jpeg", label: "jpeg" },
-        { value: "webp", label: "webp" },
-      ];
-
-      const kleinBoolChoices = (def) => [
-        { value: "true", label: "true" + (def ? " (default)" : "") },
-        { value: "false", label: "false" },
-      ];
-
-      const kleinOptions = (sizeDefault, sizeChoices) => [
-        { key: "image_size", label: "Image size", type: "select", default: sizeDefault, choices: sizeChoices },
-        { key: "num_images", label: "Number", type: "number", default: 1, min: 1, max: 4 },
-        { key: "output_format", label: "Format", type: "select", default: "png", choices: kleinFormatChoices },
-        { key: "enable_prompt_expansion", label: "Prompt Expansion", type: "select", default: "true", choices: kleinBoolChoices(true) },
-        { key: "seed", label: "Seed (number)", type: "number", default: "" },
-      ];
-
-      const buildKleinInput = (input, options) => {
-        if (options.image_size) input.image_size = options.image_size;
-        input.num_images = options.num_images || 1;
-        if (options.output_format) input.output_format = options.output_format;
-        if (options.enable_prompt_expansion !== undefined && options.enable_prompt_expansion !== "") {
-          input.enable_prompt_expansion = options.enable_prompt_expansion === "true";
+      const buildGoogleInput = (input, options) => {
+        for (const key of ["aspect_ratio", "resolution", "output_format", "safety_tolerance", "thinking_level", "system_prompt"]) {
+          if (options[key]) input[key] = options[key];
         }
-        if (options.seed !== undefined && options.seed !== "" && options.seed !== null) input.seed = Number(options.seed);
+        if (options.num_images) input.num_images = Number(options.num_images);
+        if (isSet(options.limit_generations)) input.limit_generations = options.limit_generations === "true";
+        if (isSet(options.enable_web_search)) input.enable_web_search = options.enable_web_search === "true";
+        if (isSet(options.seed)) input.seed = Number(options.seed);
         return input;
       };
 
-      const flux3Options = [
-        { key: "aspect_ratio", label: "Aspect Ratio", type: "select", default: "auto", choices: flux3AspectChoices },
-        { key: "resolution", label: "Resolution", type: "select", default: "1k", choices: flux3ResolutionChoices },
-        { key: "safety_tolerance", label: "Safety Tolerance", type: "select", default: "2", choices: flux3SafetyChoices },
-        { key: "output_format", label: "Format", type: "select", default: "jpeg", choices: flux3FormatChoices },
-        {
-          key: "enable_prompt_expansion",
-          label: "Prompt Expansion",
-          type: "select",
-          default: "false",
-          choices: [
-            { value: "false", label: "false" },
-            { value: "true", label: "true" },
-          ],
-        },
-      ];
+      // ---------- OpenAI GPT Image ----------
 
-      const openaiSizeChoices = [
-        { value: "auto", label: "auto" },
-        { value: "landscape_4_3", label: "landscape_4_3" },
-        { value: "portrait_4_3", label: "portrait_4_3" },
-        { value: "landscape_16_9", label: "landscape_16_9" },
-        { value: "portrait_16_9", label: "portrait_16_9" },
-        { value: "square", label: "square" },
-        { value: "square_hd", label: "square_hd" },
-      ];
+      const openaiSizeChoices = choices(["auto", "landscape_4_3", "portrait_4_3", "landscape_16_9", "portrait_16_9", "square", "square_hd"]);
+      const openaiQualityChoices = choices(["auto", "low", "medium", "high", "xhigh", "max"]);
+      const openaiBackgroundChoices = choices(["auto", "transparent", "opaque"]);
+      const openaiReasoningChoices = choices(["low", "medium", "high"]);
 
-      const openaiQualityChoices = [
-        { value: "auto", label: "auto" },
-        { value: "low", label: "low" },
-        { value: "medium", label: "medium" },
-        { value: "high", label: "high" },
-        { value: "xhigh", label: "xhigh" },
-        { value: "max", label: "max" },
-      ];
-
-      const openaiBackgroundChoices = [
-        { value: "auto", label: "auto" },
-        { value: "transparent", label: "transparent" },
-        { value: "opaque", label: "opaque" },
-      ];
-
-      const openaiReasoningChoices = [
-        { value: "low", label: "low" },
-        { value: "medium", label: "medium" },
-        { value: "high", label: "high" },
-      ];
-
-      const openaiEditFormatChoices = ["png", "jpeg", "webp", "gif"].map((v) => ({ value: v, label: v }));
+      const openaiEditFormatChoices = choices(["png", "jpeg", "webp", "gif"]);
       const openaiTextFormatChoices = [...openaiEditFormatChoices, { value: "svg", label: "svg" }];
 
       const openaiSvgModelChoices = ["gpt-6-astra", "gpt-5.5", "gpt-5.4", "gpt-5.6-terra", "gpt-6-luna", "gpt-6-sol"].map((v) => ({
@@ -1489,12 +1415,10 @@
       const openaiEditOptions = openaiOptions({ sizeDefault: "auto", formatChoices: openaiEditFormatChoices });
 
       const buildOpenaiInput = (input, options) => {
-        if (options.image_size) input.image_size = options.image_size;
-        if (options.quality) input.quality = options.quality;
-        if (options.reasoning_effort) input.reasoning_effort = options.reasoning_effort;
-        if (options.background) input.background = options.background;
+        for (const key of ["image_size", "quality", "reasoning_effort", "background", "output_format"]) {
+          if (options[key]) input[key] = options[key];
+        }
         if (options.num_images) input.num_images = Number(options.num_images);
-        if (options.output_format) input.output_format = options.output_format;
 
         if (isGif(options)) {
           if (options.frame_count) input.frame_count = Number(options.frame_count);
@@ -1510,276 +1434,136 @@
       };
 
       // Mask / markup belong to the first input image (the image being edited).
-      const buildOpenaiEditInput = (input, annotation, options) => {
+      const buildOpenaiEditInput = (input, options, annotation) => {
         buildOpenaiInput(input, options);
         if (annotation?.kind === "mask") input.mask_url = annotation.dataUrl;
         if (annotation?.kind === "markup") input.markup_image_url = annotation.dataUrl;
         return input;
       };
 
+      // ---------- Black Forest Labs FLUX 3.1 (standard and fast share one schema) ----------
+
+      const flux31Options = [
+        {
+          key: "aspect_ratio",
+          label: "Aspect Ratio",
+          type: "select",
+          default: "auto",
+          choices: choices(["auto", "21:9", "2:1", "16:9", "3:2", "7:5", "4:3", "5:4", "1:1", "4:5", "3:4", "5:7", "2:3", "9:16", "1:2"]),
+        },
+        { key: "resolution", label: "Resolution", type: "select", default: "1k", choices: choices(["1k", "2k", "4k"]) },
+        {
+          key: "safety_tolerance",
+          label: "Safety Tolerance",
+          type: "select",
+          default: "2",
+          choices: [
+            { value: "0", label: "0 (strictest)" },
+            { value: "1", label: "1" },
+            { value: "2", label: "2 (default)" },
+            { value: "3", label: "3" },
+            { value: "4", label: "4 (lenient)" },
+          ],
+        },
+        { key: "output_format", label: "Format", type: "select", default: "jpeg", choices: choices(["jpeg", "png"]) },
+        { key: "enable_prompt_expansion", label: "Prompt Expansion", type: "select", default: "false", choices: choices(["false", "true"]) },
+      ];
+
+      const buildFlux31Input = (input, options) => {
+        if (options.aspect_ratio) input.aspect_ratio = options.aspect_ratio;
+        if (options.resolution) input.resolution = options.resolution;
+        if (isSet(options.safety_tolerance)) input.safety_tolerance = Number(options.safety_tolerance);
+        if (options.output_format) input.output_format = options.output_format;
+        if (isSet(options.enable_prompt_expansion)) input.enable_prompt_expansion = options.enable_prompt_expansion === "true";
+        return input;
+      };
+
+      // ---------- Black Forest Labs FLUX 3 Klein (no 3.1 equivalent) ----------
+
+      const kleinSizeChoices = [
+        { value: "square", label: "Square" },
+        { value: "square_hd", label: "Square HD" },
+        { value: "portrait_4_3", label: "Portrait 4:3" },
+        { value: "portrait_16_9", label: "Portrait 16:9" },
+        { value: "landscape_4_3", label: "Landscape 4:3" },
+        { value: "landscape_16_9", label: "Landscape 16:9" },
+      ];
+
+      const kleinOptions = (sizeDefault, sizeChoices) => [
+        { key: "image_size", label: "Image size", type: "select", default: sizeDefault, choices: sizeChoices },
+        { key: "num_images", label: "Number", type: "number", default: 1, min: 1, max: 4 },
+        { key: "output_format", label: "Format", type: "select", default: "png", choices: imageFormatChoices },
+        {
+          key: "enable_prompt_expansion",
+          label: "Prompt Expansion",
+          type: "select",
+          default: "true",
+          choices: [
+            { value: "true", label: "true (default)" },
+            { value: "false", label: "false" },
+          ],
+        },
+        { key: "seed", label: "Seed (number)", type: "number", default: "" },
+      ];
+
+      const buildKleinInput = (input, options) => {
+        if (options.image_size) input.image_size = options.image_size;
+        input.num_images = Number(options.num_images) || 1;
+        if (options.output_format) input.output_format = options.output_format;
+        if (isSet(options.enable_prompt_expansion)) input.enable_prompt_expansion = options.enable_prompt_expansion === "true";
+        if (isSet(options.seed)) input.seed = Number(options.seed);
+        return input;
+      };
+
+      // ---------- Model registry ----------
+
+      // Text-to-image endpoint. `editModelId` is where "Use as input" switches to.
+      const textModel = (endpoint, { options, build, editModelId }) =>
+        new FalModelProvider({
+          id: endpoint,
+          label: endpoint,
+          endpoint,
+          editModelId,
+          capabilities: { imageToImage: false },
+          options,
+          buildInput: ({ prompt, options }) => build({ prompt }, options),
+        });
+
+      // Image-editing endpoint; requires at least one input image.
+      const editModel = (endpoint, { options, build }) =>
+        new FalModelProvider({
+          id: endpoint,
+          label: endpoint,
+          endpoint,
+          capabilities: { imageToImage: true },
+          options,
+          buildInput: ({ prompt, imageDataUrls, annotation, options }) => build({ prompt, image_urls: imageDataUrls }, options, annotation),
+        });
+
       const MODELS = [
-        new FalModelProvider({
-          id: "google/nano-banana-2-lite",
-          label: "google/nano-banana-2-lite",
-          endpoint: "google/nano-banana-2-lite",
-          capabilities: { imageToImage: false },
-          options: googleModelOptions,
-          buildInput({ prompt, options }) {
-            const input = { prompt };
-            if (options.aspect_ratio) input.aspect_ratio = options.aspect_ratio;
-            if (options.output_format) input.output_format = options.output_format;
-            if (options.safety_tolerance) input.safety_tolerance = options.safety_tolerance;
-            if (options.num_images) input.num_images = Number(options.num_images);
-            if (options.thinking_level) input.thinking_level = options.thinking_level;
-            if (options.limit_generations) input.limit_generations = options.limit_generations === "true";
-            if (options.seed !== "" && options.seed != null) input.seed = Number(options.seed);
-            if (options.system_prompt) input.system_prompt = options.system_prompt;
-            return input;
-          },
-        }),
+        textModel("google/nano-banana-2.1", { options: nanoBanana21Options, build: buildGoogleInput, editModelId: "google/nano-banana-2.1/edit" }),
+        editModel("google/nano-banana-2.1/edit", { options: nanoBanana21Options, build: buildGoogleInput }),
+        textModel("google/nano-banana-2-lite", { options: nanoBananaLiteOptions, build: buildGoogleInput, editModelId: "google/nano-banana-lite/edit" }),
+        textModel("google/nano-banana-lite", { options: nanoBananaLiteOptions, build: buildGoogleInput, editModelId: "google/nano-banana-lite/edit" }),
+        editModel("google/nano-banana-lite/edit", { options: nanoBananaLiteOptions, build: buildGoogleInput }),
 
-        new FalModelProvider({
-          id: "google/nano-banana-lite",
-          label: "google/nano-banana-lite",
-          endpoint: "google/nano-banana-lite",
-          capabilities: { imageToImage: false },
-          options: googleModelOptions,
-          buildInput({ prompt, options }) {
-            const input = { prompt };
-            if (options.aspect_ratio) input.aspect_ratio = options.aspect_ratio;
-            if (options.output_format) input.output_format = options.output_format;
-            if (options.safety_tolerance) input.safety_tolerance = options.safety_tolerance;
-            if (options.num_images) input.num_images = Number(options.num_images);
-            if (options.thinking_level) input.thinking_level = options.thinking_level;
-            if (options.limit_generations) input.limit_generations = options.limit_generations === "true";
-            if (options.seed !== "" && options.seed != null) input.seed = Number(options.seed);
-            if (options.system_prompt) input.system_prompt = options.system_prompt;
-            return input;
-          },
-        }),
+        textModel("openai/gpt-image-2.6/flare/text-to-image", { options: openaiTextOptions, build: buildOpenaiInput, editModelId: "openai/gpt-image-2.6/flare/edit" }),
+        editModel("openai/gpt-image-2.6/flare/edit", { options: openaiEditOptions, build: buildOpenaiEditInput }),
+        textModel("openai/gpt-image-2.6/sunburst/text-to-image", { options: openaiTextOptions, build: buildOpenaiInput, editModelId: "openai/gpt-image-2.6/sunburst/edit" }),
+        editModel("openai/gpt-image-2.6/sunburst/edit", { options: openaiEditOptions, build: buildOpenaiEditInput }),
 
-        new FalModelProvider({
-          id: "google/nano-banana-lite/edit",
-          label: "google/nano-banana-lite/edit",
-          endpoint: "google/nano-banana-lite/edit",
-          capabilities: { imageToImage: true },
-          options: googleModelOptions,
-          buildInput({ prompt, imageDataUrls, options }) {
-            const input = { prompt, image_urls: imageDataUrls };
-            if (options.aspect_ratio) input.aspect_ratio = options.aspect_ratio;
-            if (options.output_format) input.output_format = options.output_format;
-            if (options.safety_tolerance) input.safety_tolerance = options.safety_tolerance;
-            if (options.num_images) input.num_images = Number(options.num_images);
-            if (options.thinking_level) input.thinking_level = options.thinking_level;
-            if (options.limit_generations) input.limit_generations = options.limit_generations === "true";
-            if (options.seed !== "" && options.seed != null) input.seed = Number(options.seed);
-            if (options.system_prompt) input.system_prompt = options.system_prompt;
-            return input;
-          },
+        textModel("blackforestlabs/flux-3.1/text-to-image", { options: flux31Options, build: buildFlux31Input, editModelId: "blackforestlabs/flux-3.1/edit-image" }),
+        editModel("blackforestlabs/flux-3.1/edit-image", { options: flux31Options, build: buildFlux31Input }),
+        textModel("blackforestlabs/flux-3.1/fast/text-to-image", { options: flux31Options, build: buildFlux31Input, editModelId: "blackforestlabs/flux-3.1/fast/edit-image" }),
+        editModel("blackforestlabs/flux-3.1/fast/edit-image", { options: flux31Options, build: buildFlux31Input }),
+        textModel("blackforestlabs/flux-3/klein/text-to-image", {
+          options: kleinOptions("square_hd", kleinSizeChoices),
+          build: buildKleinInput,
+          editModelId: "blackforestlabs/flux-3/klein/edit-image",
         }),
-
-        new FalModelProvider({
-          id: "openai/gpt-image-2.6/flare/text-to-image",
-          label: "openai/gpt-image-2.6/flare/text-to-image",
-          endpoint: "openai/gpt-image-2.6/flare/text-to-image",
-          capabilities: { imageToImage: false },
-          options: openaiTextOptions,
-          buildInput({ prompt, options }) {
-            return buildOpenaiInput({ prompt }, options);
-          },
-        }),
-
-        new FalModelProvider({
-          id: "openai/gpt-image-2.6/flare/edit",
-          label: "openai/gpt-image-2.6/flare/edit",
-          endpoint: "openai/gpt-image-2.6/flare/edit",
-          capabilities: { imageToImage: true },
-          options: openaiEditOptions,
-          buildInput({ prompt, imageDataUrls, annotation, options }) {
-            return buildOpenaiEditInput({ prompt, image_urls: imageDataUrls }, annotation, options);
-          },
-        }),
-
-        new FalModelProvider({
-          id: "openai/gpt-image-2.6/sunburst/text-to-image",
-          label: "openai/gpt-image-2.6/sunburst/text-to-image",
-          endpoint: "openai/gpt-image-2.6/sunburst/text-to-image",
-          capabilities: { imageToImage: false },
-          options: openaiTextOptions,
-          buildInput({ prompt, options }) {
-            return buildOpenaiInput({ prompt }, options);
-          },
-        }),
-
-        new FalModelProvider({
-          id: "openai/gpt-image-2.6/sunburst/edit",
-          label: "openai/gpt-image-2.6/sunburst/edit",
-          endpoint: "openai/gpt-image-2.6/sunburst/edit",
-          capabilities: { imageToImage: true },
-          options: openaiEditOptions,
-          buildInput({ prompt, imageDataUrls, annotation, options }) {
-            return buildOpenaiEditInput({ prompt, image_urls: imageDataUrls }, annotation, options);
-          },
-        }),
-
-        new FalModelProvider({
-          id: "fal-ai/nano-banana",
-          label: "fal-ai/nano-banana",
-          endpoint: "fal-ai/nano-banana",
-          capabilities: { imageToImage: false },
-          options: [],
-          buildInput({ prompt }) {
-            return { prompt };
-          },
-        }),
-
-        new FalModelProvider({
-          id: "fal-ai/nano-banana-2",
-          label: "fal-ai/nano-banana-2",
-          endpoint: "fal-ai/nano-banana-2",
-          capabilities: { imageToImage: false },
-          options: [{ key: "aspect_ratio", label: "Aspect ratio", type: "select", default: "16:9", choices: aspectChoices }],
-          buildInput({ prompt, options }) {
-            return { prompt, aspect_ratio: options.aspect_ratio };
-          },
-        }),
-
-        new FalModelProvider({
-          id: "fal-ai/nano-banana-2/edit",
-          label: "fal-ai/nano-banana-2/edit",
-          endpoint: "fal-ai/nano-banana-2/edit",
-          capabilities: { imageToImage: true },
-          options: [],
-          buildInput({ prompt, imageDataUrls }) {
-            return { prompt, image_urls: imageDataUrls };
-          },
-        }),
-
-        new FalModelProvider({
-          id: "fal-ai/flux-2/turbo",
-          label: "fal-ai/flux-2/turbo",
-          endpoint: "fal-ai/flux-2/turbo",
-          capabilities: { imageToImage: false },
-          options: [
-            { key: "image_size", label: "Image size", type: "select", default: "landscape_16_9", choices: fluxSizeChoices },
-            { key: "num_images", label: "Number", type: "number", default: 1, min: 1, max: 4 },
-            {
-              key: "output_format",
-              label: "Format",
-              type: "select",
-              default: "png",
-              choices: [
-                { value: "png", label: "png" },
-                { value: "jpeg", label: "jpeg" },
-              ],
-            },
-          ],
-          buildInput({ prompt, options }) {
-            return {
-              prompt,
-              image_size: options.image_size,
-              num_images: options.num_images || 1,
-              output_format: options.output_format || "png",
-            };
-          },
-        }),
-
-        new FalModelProvider({
-          id: "fal-ai/flux-2/turbo/edit",
-          label: "fal-ai/flux-2/turbo/edit",
-          endpoint: "fal-ai/flux-2/turbo/edit",
-          capabilities: { imageToImage: true },
-          options: [
-            { key: "guidance_scale", label: "Guidance", type: "number", default: 2.5, min: 0, max: 20, step: 0.1 },
-            { key: "image_size", label: "Image size", type: "select", default: "square", choices: fluxSizeChoices },
-            { key: "num_images", label: "Number", type: "number", default: 1, min: 1, max: 4 },
-            {
-              key: "output_format",
-              label: "Format",
-              type: "select",
-              default: "png",
-              choices: [
-                { value: "png", label: "png" },
-                { value: "jpeg", label: "jpeg" },
-              ],
-            },
-          ],
-          buildInput({ prompt, imageDataUrls, options }) {
-            return {
-              prompt,
-              image_urls: imageDataUrls,
-              guidance_scale: options.guidance_scale ?? 2.5,
-              image_size: options.image_size || "square",
-              num_images: options.num_images || 1,
-              output_format: options.output_format || "png",
-              enable_safety_checker: false,
-              safety_tolerance: "6",
-            };
-          },
-        }),
-
-        new FalModelProvider({
-          id: "blackforestlabs/flux-3/text-to-image",
-          label: "blackforestlabs/flux-3/text-to-image",
-          endpoint: "blackforestlabs/flux-3/text-to-image",
-          capabilities: { imageToImage: false },
-          options: flux3Options,
-          buildInput({ prompt, options }) {
-            const input = { prompt };
-            if (options.aspect_ratio) input.aspect_ratio = options.aspect_ratio;
-            if (options.resolution) input.resolution = options.resolution;
-            if (options.safety_tolerance !== undefined && options.safety_tolerance !== "") {
-              input.safety_tolerance = Number(options.safety_tolerance);
-            }
-            if (options.output_format) input.output_format = options.output_format;
-            if (options.enable_prompt_expansion !== undefined) {
-              input.enable_prompt_expansion = options.enable_prompt_expansion === "true";
-            }
-            return input;
-          },
-        }),
-
-        new FalModelProvider({
-          id: "blackforestlabs/flux-3/edit-image",
-          label: "blackforestlabs/flux-3/edit-image",
-          endpoint: "blackforestlabs/flux-3/edit-image",
-          capabilities: { imageToImage: true },
-          options: flux3Options,
-          buildInput({ prompt, imageDataUrls, options }) {
-            const input = { prompt, image_urls: imageDataUrls };
-            if (options.aspect_ratio) input.aspect_ratio = options.aspect_ratio;
-            if (options.resolution) input.resolution = options.resolution;
-            if (options.safety_tolerance !== undefined && options.safety_tolerance !== "") {
-              input.safety_tolerance = Number(options.safety_tolerance);
-            }
-            if (options.output_format) input.output_format = options.output_format;
-            if (options.enable_prompt_expansion !== undefined) {
-              input.enable_prompt_expansion = options.enable_prompt_expansion === "true";
-            }
-            return input;
-          },
-        }),
-
-        new FalModelProvider({
-          id: "blackforestlabs/flux-3/klein/text-to-image",
-          label: "blackforestlabs/flux-3/klein/text-to-image",
-          endpoint: "blackforestlabs/flux-3/klein/text-to-image",
-          capabilities: { imageToImage: false },
-          options: kleinOptions("square_hd", fluxSizeChoices),
-          buildInput({ prompt, options }) {
-            return buildKleinInput({ prompt }, options);
-          },
-        }),
-
-        new FalModelProvider({
-          id: "blackforestlabs/flux-3/klein/edit-image",
-          label: "blackforestlabs/flux-3/klein/edit-image",
-          endpoint: "blackforestlabs/flux-3/klein/edit-image",
-          capabilities: { imageToImage: true },
-          options: kleinOptions("", [{ value: "", label: "Auto (first reference)" }, ...fluxSizeChoices]),
-          buildInput({ prompt, imageDataUrls, options }) {
-            return buildKleinInput({ prompt, image_urls: imageDataUrls }, options);
-          },
+        editModel("blackforestlabs/flux-3/klein/edit-image", {
+          options: kleinOptions("", [{ value: "", label: "Auto (first reference)" }, ...kleinSizeChoices]),
+          build: buildKleinInput,
         }),
       ];
 
@@ -1849,7 +1633,9 @@
           }
           this.elements.modelSelect.value = this.selectedModelId;
 
-          this.optionState = (await get("optionState", this.store)) || {};
+          // Drop saved options for models that are no longer offered.
+          const savedOptions = (await get("optionState", this.store)) || {};
+          this.optionState = Object.fromEntries(Object.entries(savedOptions).filter(([id]) => MODELS.some((m) => m.id === id)));
 
           const messages = await get("messages", this.store);
           if (Array.isArray(messages)) {
@@ -1874,12 +1660,15 @@
           this.elements.generateButton.addEventListener("click", () => this.handleGenerate());
           this.elements.deleteAllOutputsButton.addEventListener("click", () => this.deleteAllOutputs());
 
-          this.elements.modelSelect.addEventListener("change", async () => {
-            this.saveCurrentOptions();
-            this.selectedModelId = this.elements.modelSelect.value;
-            await set("selectedModelId", this.selectedModelId, this.store);
-            this.renderModelControls();
-          });
+          this.elements.modelSelect.addEventListener("change", () => this.selectModel(this.elements.modelSelect.value));
+        }
+
+        selectModel(id) {
+          this.saveCurrentOptions();
+          this.selectedModelId = id;
+          this.elements.modelSelect.value = id;
+          set("selectedModelId", id, this.store);
+          this.renderModelControls();
         }
 
         renderModelControls() {
@@ -2090,36 +1879,20 @@
           await set("messages", this.messages, this.store);
         }
 
-        buildOutputRequest({ modelId, parameters }) {
-          const { prompt, imageDataUrls, annotation } = this.model.buildMessagesInput(this.messages);
-          const input = {
-            ...this.model.buildInput({ prompt, imageDataUrls, annotation, options: parameters }),
-            sync_mode: true,
-          };
-
-          return {
-            modelId,
-            endpoint: this.model.endpoint,
-            input,
-          };
-        }
-
-        addOutput({ modelId, parameters }) {
+        addOutput({ model, parameters, input }) {
           const id = String(this.nextOutputId++);
-          const request = this.buildOutputRequest({ modelId, parameters });
-          const prompt = request.input.prompt || "";
 
           this.outputs.unshift({
             id,
             images: [],
-            prompt,
+            prompt: input.prompt || "",
             resultText: "",
             loading: true,
             error: false,
             raw: null,
-            input: request.input,
-            request,
-            modelId,
+            input,
+            request: { modelId: model.id, endpoint: model.endpoint, input },
+            modelId: model.id,
             parameters,
             startedAt: Date.now(),
             completedAt: null,
@@ -2219,38 +1992,8 @@
           this.renderMessages();
           this.saveMessages();
 
-          // Switch to corresponding edit model if applicable
-          if (this.selectedModelId === "google/nano-banana-lite" || this.selectedModelId === "google/nano-banana-2-lite") {
-            this.selectedModelId = "google/nano-banana-lite/edit";
-            this.elements.modelSelect.value = this.selectedModelId;
-            set("selectedModelId", this.selectedModelId, this.store);
-            this.renderModelControls();
-          } else if (this.selectedModelId === "openai/gpt-image-2.6/flare/text-to-image") {
-            this.selectedModelId = "openai/gpt-image-2.6/flare/edit";
-            this.elements.modelSelect.value = this.selectedModelId;
-            set("selectedModelId", this.selectedModelId, this.store);
-            this.renderModelControls();
-          } else if (this.selectedModelId === "openai/gpt-image-2.6/sunburst/text-to-image") {
-            this.selectedModelId = "openai/gpt-image-2.6/sunburst/edit";
-            this.elements.modelSelect.value = this.selectedModelId;
-            set("selectedModelId", this.selectedModelId, this.store);
-            this.renderModelControls();
-          } else if (this.selectedModelId === "fal-ai/nano-banana" || this.selectedModelId === "fal-ai/nano-banana-2") {
-            this.selectedModelId = "fal-ai/nano-banana-2/edit";
-            this.elements.modelSelect.value = this.selectedModelId;
-            set("selectedModelId", this.selectedModelId, this.store);
-            this.renderModelControls();
-          } else if (this.selectedModelId === "blackforestlabs/flux-3/klein/text-to-image") {
-            this.selectedModelId = "blackforestlabs/flux-3/klein/edit-image";
-            this.elements.modelSelect.value = this.selectedModelId;
-            set("selectedModelId", this.selectedModelId, this.store);
-            this.renderModelControls();
-          } else if (this.selectedModelId === "blackforestlabs/flux-3/text-to-image") {
-            this.selectedModelId = "blackforestlabs/flux-3/edit-image";
-            this.elements.modelSelect.value = this.selectedModelId;
-            set("selectedModelId", this.selectedModelId, this.store);
-            this.renderModelControls();
-          }
+          // Switch a text-to-image model to its edit counterpart.
+          if (this.model.editModelId) this.selectModel(this.model.editModelId);
 
           // Scroll to the messages container
           this.elements.messagesContainer.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -2369,23 +2112,17 @@
           const hasImage = this.messages.some((m) => m.image);
 
           if (!hasText && !hasImage) return alert("Please provide at least one message item.");
-          if (this.model.capabilities.imageToImage && !hasImage) return alert("This model requires at least one input image.");
+          const model = this.model;
+          if (model.capabilities.imageToImage && !hasImage) return alert("This model requires at least one input image.");
 
           this.saveCurrentOptions();
 
-          const parameters = this.optionState[this.model.id] || {};
-          const outputId = this.addOutput({
-            modelId: this.model.id,
-            parameters,
-          });
+          const parameters = this.optionState[model.id] || {};
+          const input = model.buildRequestInput(this.messages, parameters);
+          const outputId = this.addOutput({ model, parameters, input });
 
           try {
-            const client = new FalRestClient(apiKey);
-            const result = await this.model.generate({
-              client,
-              messages: this.messages,
-              options: parameters,
-            });
+            const result = await model.generate(new FalRestClient(apiKey), input);
 
             this.updateOutput(outputId, {
               images: result.images,
@@ -2399,10 +2136,7 @@
               images: [],
               resultText: `Error: ${error.message || String(error)}`,
               raw: error.raw || { message: error.message || String(error) },
-              input: this.outputs.find((o) => o.id === outputId)?.input || {
-                modelId: this.model.id,
-                parameters,
-              },
+              input,
               error: true,
             });
           }
