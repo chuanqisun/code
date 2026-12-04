@@ -38,6 +38,8 @@
       /* Layout */
       #workspace {
         flex: 1;
+        min-width: 0;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         border-right: 1px solid var(--border);
@@ -53,6 +55,7 @@
       /* Viewport Area */
       #viewport-container {
         flex: 1;
+        min-height: 0;
         position: relative;
         background: #000;
         overflow: hidden;
@@ -165,6 +168,157 @@
         accent-color: #ffffff;
       }
 
+      #camera-controls {
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        max-height: 35vh;
+        overflow: auto;
+      }
+
+      #camera-controls summary {
+        padding: 6px 12px;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      .control-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: 4px 14px;
+        padding: 0 12px 8px;
+      }
+
+      .control-row {
+        min-height: 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .control-row[hidden], .control-grid[hidden] {
+        display: none;
+      }
+
+      .control-row select, .control-row input[type="number"] {
+        margin-left: auto;
+        min-width: 0;
+        padding: 2px 4px;
+      }
+
+      .control-row input[type="number"] {
+        width: 8ch;
+      }
+
+      .control-row input[type="range"] {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .control-row input {
+        accent-color: var(--accent);
+      }
+
+      .control-value {
+        min-width: 5ch;
+        padding: 3px 0;
+        text-align: right;
+        background: transparent;
+        border: 0;
+        text-transform: none;
+      }
+
+      .control-value[aria-disabled="true"] {
+        cursor: default;
+        background: transparent;
+        color: inherit;
+      }
+
+      .control-value[aria-disabled="false"] {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .control-footer {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px 8px;
+      }
+
+      #reset-controls {
+        flex: none;
+        padding: 3px 6px;
+      }
+
+      #control-status:empty {
+        display: none;
+      }
+
+      video[data-metering] {
+        cursor: crosshair;
+      }
+
+      #viewport-container[data-focus-assist] {
+        cursor: crosshair;
+        touch-action: none;
+        user-select: none;
+      }
+
+      #viewport-container[data-focus-assist] video { transition: none; }
+
+      .focus-assist-hint {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        padding: 4px 6px;
+        background: #000c;
+        pointer-events: none;
+      }
+
+      #focus-circle {
+        position: absolute;
+        border: 2px solid white;
+        box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+        border-radius: 50%;
+        cursor: move;
+      }
+
+      .focus-handle {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        padding: 0;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        display: grid;
+        place-items: center;
+      }
+
+      .focus-handle[hidden] { display: none; }
+
+      .focus-handle span {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border: 1px solid white;
+        border-radius: 50%;
+        background: #181818;
+        color: white;
+        font-size: 17px;
+        pointer-events: none;
+      }
+
+      #focus-resize { cursor: ew-resize; }
+      #focus-move { cursor: move; }
+
+      select:focus-visible, button:focus-visible, summary:focus-visible {
+        outline: 1px solid var(--border-focus);
+        outline-offset: 2px;
+      }
+
       /* Gallery/Sidebar */
       .sidebar-header {
         padding: 9px 12px;
@@ -231,6 +385,27 @@
         pointer-events: none;
         transition: opacity 0.05s ease-out;
       }
+
+      @media (max-width: 720px) {
+        body {
+          flex-direction: column;
+          height: 100dvh;
+        }
+
+        #workspace {
+          border-right: none;
+        }
+
+        #sidebar {
+          width: 100%;
+          max-height: 28vh;
+          border-top: 1px solid var(--border);
+        }
+
+        #gallery:empty {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -253,9 +428,25 @@
         </label>
       </div>
 
+      <details id="camera-controls" hidden>
+        <summary>Camera controls</summary>
+        <div id="track-controls" class="control-grid" hidden></div>
+        <div id="photo-controls" class="control-grid" hidden></div>
+        <div class="control-footer">
+          <button id="reset-controls" type="button" title="Restore the settings reported when this camera opened">Reset to defaults</button>
+          <span id="control-status" role="status"></span>
+        </div>
+      </details>
+
       <!-- Live Preview -->
       <div id="viewport-container">
         <video id="video" autoplay playsinline muted></video>
+        <div id="focus-hint" class="focus-assist-hint" hidden>Tap or drag to sample focus</div>
+        <div id="focus-circle" hidden></div>
+        <output id="focus-score" class="focus-assist-hint" aria-live="off" hidden></output>
+        <button id="focus-move" class="focus-handle" type="button" aria-label="Move focus circle" title="Drag to move or use arrow keys" hidden><span aria-hidden="true">✥</span></button>
+        <button id="focus-resize" class="focus-handle" type="button" aria-label="Resize focus circle" title="Drag to resize or use arrow keys" hidden><span aria-hidden="true">↔</span></button>
+        <button id="focus-delete" class="focus-handle" type="button" aria-label="Delete focus circle" title="Delete focus circle" hidden><span aria-hidden="true">×</span></button>
         <div id="flash"></div>
       </div>
 
@@ -290,13 +481,22 @@
       ];
 
       let currentStream = null;
+      let controlSession = null;
       let selectedDeviceId = null;
       let mirror = false;
       let rotation = 0; // 0, 90, 180, 270
       let photos = [];
+      let capturing = false;
 
       // DOM Elements
       const video = document.getElementById("video");
+      const viewport = document.getElementById("viewport-container");
+      const focusHint = document.getElementById("focus-hint");
+      const focusCircle = document.getElementById("focus-circle");
+      const focusScore = document.getElementById("focus-score");
+      const focusMove = document.getElementById("focus-move");
+      const focusResize = document.getElementById("focus-resize");
+      const focusDelete = document.getElementById("focus-delete");
       const cameraSelect = document.getElementById("camera-select");
       const resolutionSelect = document.getElementById("resolution-select");
       const btnCapture = document.getElementById("btn-capture");
@@ -310,6 +510,533 @@
       const btnBulkDownload = document.getElementById("btn-bulk-download");
       const btnBulkDelete = document.getElementById("btn-bulk-delete");
       const activeStats = document.getElementById("active-stats");
+      const cameraControls = document.getElementById("camera-controls");
+      const trackControls = document.getElementById("track-controls");
+      const photoControls = document.getElementById("photo-controls");
+      const controlStatus = document.getElementById("control-status");
+      const resetControls = document.getElementById("reset-controls");
+
+      const MODE_LABELS = { none: "Off", manual: "Manual", "single-shot": "Single shot", continuous: "Auto" };
+      const CAMERA_MODES = {
+        focusMode: "Focus",
+        exposureMode: "Exposure",
+        whiteBalanceMode: "White balance",
+      };
+      const CAMERA_RANGES = {
+        focusDistance: ["Focus distance", "focusMode", ["manual"]],
+        exposureTime: ["Exposure time", "exposureMode", ["manual"]],
+        exposureCompensation: ["Exposure EV", "exposureMode", ["continuous", "single-shot"]],
+        iso: ["ISO"],
+        colorTemperature: ["Temp (K)", "whiteBalanceMode", ["manual"]],
+        zoom: ["Zoom"],
+        pan: ["Pan"],
+        tilt: ["Tilt"],
+        brightness: ["Brightness"],
+        contrast: ["Contrast"],
+        saturation: ["Saturation"],
+        sharpness: ["Sharpness"],
+      };
+
+      function addControl(container, title, input, action = null) {
+        const row = document.createElement(action ? "div" : "label");
+        row.className = "control-row";
+        const caption = document.createElement("span");
+        caption.textContent = title;
+        row.append(caption, input);
+        if (action) {
+          input.setAttribute("aria-label", title);
+          row.append(action);
+        }
+        container.append(row);
+        return row;
+      }
+
+      function makeSelect(values, labels = {}) {
+        const select = document.createElement("select");
+        for (const value of values) {
+          select.add(new Option(labels[value] ?? value, value));
+        }
+        return select;
+      }
+
+      function hasRange(range) {
+        return Number.isFinite(range?.min) && Number.isFinite(range?.max) && range.max > range.min;
+      }
+
+      function syncTrackControls(session) {
+        const settings = session.track.getSettings();
+        for (const [key, control] of Object.entries(session.widgets)) {
+          const value = settings[key] ?? session.values[key];
+          control.sync(value, settings);
+        }
+        updateFocusAssist();
+      }
+
+      function queueCameraControl(session, task) {
+        const pending = session.pending.then(async () => {
+          if (session !== controlSession || session.track.readyState !== "live") return;
+          await task();
+          if (session === controlSession && session.pending === pending) syncTrackControls(session);
+        });
+        session.pending = pending;
+      }
+
+      function applyCameraControl(session, key, value, label, resetting = false) {
+        queueCameraControl(session, async () => {
+          // Keep previous image controls in the same constraint set.
+          const values = { ...session.values, [key]: value };
+          const [, requiredMode, allowedModes] = CAMERA_RANGES[key] ?? [];
+          if (requiredMode) {
+            const mode = session.track.getSettings()[requiredMode] ?? values[requiredMode] ?? session.modes[requiredMode];
+            if (!allowedModes.includes(mode)) return;
+            values[requiredMode] = mode;
+          }
+          for (const [range, [, modeKey, modes]] of Object.entries(CAMERA_RANGES)) {
+            if (modeKey === key && !modes.includes(value)) delete values[range];
+          }
+
+          try {
+            await session.track.applyConstraints({ advanced: [values] });
+            if (session !== controlSession) return;
+            const actual = session.track.getSettings()[key];
+            const verify = resetting || (actual !== undefined && (typeof value === "string" || typeof value === "boolean"));
+            if (verify && actual !== value) {
+              throw new Error("Camera did not apply the requested setting");
+            }
+            session.values = values;
+            controlStatus.textContent = "";
+          } catch (error) {
+            if (session === controlSession) controlStatus.textContent = `${label} could not be ${resetting ? "reset" : "applied"}.`;
+            console.warn(error);
+          }
+        });
+      }
+
+      function restoreCameraControls(session) {
+        queueCameraControl(session, async () => {
+          const { baseline, track } = session;
+          const defaults = {};
+          let unavailable = false;
+          for (const key of Object.keys(session.values)) {
+            const [, modeKey, modes] = CAMERA_RANGES[key] ?? [];
+            if (modeKey && baseline[modeKey] && !modes.includes(baseline[modeKey])) continue;
+            const value = baseline[key];
+            if (value === undefined || (key === "pointsOfInterest" && !value.length)) {
+              unavailable = true;
+              continue;
+            }
+            defaults[key] = value;
+          }
+
+          try {
+            // Clearing constraints can leave hardware settings at their current values.
+            if (Object.keys(defaults).length) await track.applyConstraints({ advanced: [defaults] });
+            if (session !== controlSession) return;
+            const current = track.getSettings();
+            for (const [key, value] of Object.entries(defaults)) {
+              const actual = current[key];
+              const restored = key === "pointsOfInterest"
+                ? actual?.length === value.length && value.every(({ x, y }, index) =>
+                    Math.abs(actual[index].x - x) < 0.001 && Math.abs(actual[index].y - y) < 0.001)
+                : actual === value;
+              if (!restored) unavailable = true;
+            }
+            session.values = {};
+            session.focusRegion = null;
+            const photo = session.photo;
+            if (photo) {
+              photo.enabled.checked = false;
+              for (const input of Object.values(photo.options)) input.value = "";
+              photo.enabled.dispatchEvent(new Event("change"));
+            }
+            controlStatus.textContent = unavailable ? "Some startup values could not be restored." : "Camera controls reset.";
+          } catch (error) {
+            if (session === controlSession) controlStatus.textContent = "Camera controls could not be reset.";
+            console.warn(error);
+          }
+        });
+      }
+
+      function showCameraControls(track) {
+        const caps = track.getCapabilities?.() ?? {};
+        const settings = track.getSettings();
+        const session = {
+          track,
+          baseline: settings,
+          values: {},
+          modes: Object.fromEntries(Object.keys(CAMERA_MODES).map((key) => [key, caps[key]?.[0]])),
+          widgets: {},
+          pending: Promise.resolve(),
+          metering: false,
+        };
+        controlSession = session;
+
+        for (const [key, label] of Object.entries(CAMERA_MODES)) {
+          if (!Array.isArray(caps[key]) || caps[key].length < 2) continue;
+          const input = makeSelect(caps[key], MODE_LABELS);
+          addControl(trackControls, label, input);
+          input.addEventListener("change", () => applyCameraControl(session, key, input.value, label));
+          session.widgets[key] = { sync: (value) => (input.value = value ?? caps[key][0]) };
+        }
+
+        for (const [key, [label, modeKey, modes]] of Object.entries(CAMERA_RANGES)) {
+          const range = caps[key];
+          if (!hasRange(range) || (modeKey && !modes.some((mode) => caps[modeKey]?.includes(mode)))) continue;
+          const input = document.createElement("input");
+          input.type = "range";
+          input.min = range.min;
+          input.max = range.max;
+          input.step = range.step > 0 ? range.step : "any";
+          const resetValue = document.createElement("button");
+          resetValue.type = "button";
+          resetValue.className = "control-value";
+          const row = addControl(trackControls, label, input, resetValue);
+          const baseline = session.baseline[key];
+          const customized = () => Number.isFinite(baseline) && Math.abs(input.valueAsNumber - baseline) > 1e-8;
+          const showValue = () => {
+            const value = input.valueAsNumber;
+            const display = key === "exposureTime" ? `${Number((value / 10).toFixed(3))} ms` : input.value;
+            const canReset = customized();
+            resetValue.textContent = display;
+            resetValue.tabIndex = canReset ? 0 : -1;
+            resetValue.setAttribute("aria-disabled", String(!canReset));
+            resetValue.setAttribute("aria-label", canReset ? `Reset ${label}, currently ${display}` : display);
+            resetValue.title = canReset ? `Reset ${label} to its startup value` : "";
+            input.setAttribute("aria-valuetext", display);
+          };
+          resetValue.addEventListener("click", () => {
+            if (customized()) applyCameraControl(session, key, baseline, label, true);
+          });
+          input.addEventListener("input", showValue);
+          input.addEventListener("change", () => applyCameraControl(session, key, input.valueAsNumber, label));
+          session.widgets[key] = {
+            sync(value, currentSettings) {
+              const mode = currentSettings[modeKey] ?? session.values[modeKey] ?? caps[modeKey]?.[0];
+              row.hidden = Boolean(modeKey && !modes.includes(mode));
+              input.value = value ?? (range.min + range.max) / 2;
+              showValue();
+            },
+          };
+        }
+
+        if (caps.torch === true || (caps.torch?.includes?.(true) && caps.torch.includes(false))) {
+          const torch = document.createElement("input");
+          torch.type = "checkbox";
+          addControl(trackControls, "Torch", torch);
+          torch.addEventListener("change", () => applyCameraControl(session, "torch", torch.checked, "Torch"));
+          session.widgets.torch = { sync: (value) => (torch.checked = value ?? false) };
+        }
+
+        if (caps.pointsOfInterest === true || Array.isArray(settings.pointsOfInterest)) {
+          const hint = document.createElement("span");
+          hint.className = "control-row";
+          hint.textContent = "Tap the preview to set a metering point";
+          trackControls.append(hint);
+          session.metering = true;
+          updateMeteringCursor();
+        }
+
+        syncTrackControls(session);
+        if (trackControls.childElementCount) {
+          trackControls.hidden = false;
+          cameraControls.hidden = false;
+        }
+        showPhotoControls(session);
+      }
+
+      async function showPhotoControls(session) {
+        if (typeof window.ImageCapture?.prototype.takePhoto !== "function") return;
+        try {
+          const capture = new ImageCapture(session.track);
+          const caps = await capture.getPhotoCapabilities();
+          if (session !== controlSession) return;
+
+          const enabled = document.createElement("input");
+          enabled.type = "checkbox";
+          addControl(photoControls, "Full-res still", enabled);
+          const options = {};
+          const rows = [];
+          if (caps.fillLightMode?.length) {
+            options.fillLightMode = makeSelect(["", ...caps.fillLightMode], { "": "Default" });
+            rows.push(addControl(photoControls, "Flash", options.fillLightMode));
+          }
+          if (caps.redEyeReduction === "controllable") {
+            options.redEyeReduction = makeSelect(["", "true", "false"], { "": "Default", true: "On", false: "Off" });
+            rows.push(addControl(photoControls, "Red-eye", options.redEyeReduction));
+          }
+          for (const [key, label] of [["imageWidth", "Still width"], ["imageHeight", "Still height"]]) {
+            const range = caps[key];
+            if (!hasRange(range)) continue;
+            const input = document.createElement("input");
+            input.type = "number";
+            input.min = range.min;
+            input.max = range.max;
+            input.step = range.step > 0 ? range.step : 1;
+            input.placeholder = "Auto";
+            options[key] = input;
+            rows.push(addControl(photoControls, label, input));
+          }
+          const updateRows = () => rows.forEach((row) => (row.hidden = !enabled.checked));
+          enabled.addEventListener("change", updateRows);
+          updateRows();
+          session.photo = { capture, enabled, options };
+          photoControls.hidden = false;
+          cameraControls.hidden = false;
+        } catch (error) {
+          console.warn("Still photo capabilities unavailable", error);
+        }
+      }
+
+      function updateMeteringCursor() {
+        video.toggleAttribute("data-metering", Boolean(cameraControls.open && controlSession?.metering));
+      }
+
+      const focusCanvas = document.createElement("canvas");
+      const focusContext = focusCanvas.getContext("2d", { willReadFrequently: true });
+      let focusTimer = null;
+      let focusDrag = null;
+
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function previewGeometry() {
+        const bounds = video.getBoundingClientRect();
+        const angle = (rotation * Math.PI) / 180;
+        return {
+          x: bounds.left + bounds.width / 2,
+          y: bounds.top + bounds.height / 2,
+          cos: Math.cos(angle),
+          sin: Math.sin(angle),
+          mirror: mirror ? -1 : 1,
+          scale: Math.min(video.clientWidth / video.videoWidth, video.clientHeight / video.videoHeight),
+        };
+      }
+
+      function previewToSource(clientX, clientY, geometry) {
+        const dx = (clientX - geometry.x) / geometry.scale;
+        const dy = (clientY - geometry.y) / geometry.scale;
+        return {
+          x: video.videoWidth / 2 + (dx * geometry.cos + dy * geometry.sin) * geometry.mirror,
+          y: video.videoHeight / 2 - dx * geometry.sin + dy * geometry.cos,
+        };
+      }
+
+      function sourceToPreview(region, geometry) {
+        const dx = (region.x - video.videoWidth / 2) * geometry.scale * geometry.mirror;
+        const dy = (region.y - video.videoHeight / 2) * geometry.scale;
+        return {
+          x: geometry.x + dx * geometry.cos - dy * geometry.sin,
+          y: geometry.y + dx * geometry.sin + dy * geometry.cos,
+        };
+      }
+
+      function measureFocus(region) {
+        if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+        const { x, y, radius } = region;
+        const left = Math.max(0, Math.floor(x - radius));
+        const top = Math.max(0, Math.floor(y - radius));
+        const width = Math.min(video.videoWidth, Math.ceil(x + radius)) - left;
+        const height = Math.min(video.videoHeight, Math.ceil(y + radius)) - top;
+        const scale = Math.min(1, 128 / Math.max(width, height));
+        const columns = Math.max(1, Math.round(width * scale));
+        const rows = Math.max(1, Math.round(height * scale));
+        if (focusCanvas.width !== columns) focusCanvas.width = columns;
+        if (focusCanvas.height !== rows) focusCanvas.height = rows;
+        focusContext.drawImage(video, left, top, width, height, 0, 0, columns, rows);
+        const data = focusContext.getImageData(0, 0, columns, rows).data;
+        const luma = new Float32Array(columns * rows);
+        for (let i = 0; i < luma.length; i++) {
+          const pixel = i * 4;
+          luma[i] = 0.2126 * data[pixel] + 0.7152 * data[pixel + 1] + 0.0722 * data[pixel + 2];
+        }
+
+        // Laplacian variance measures local detail. Keep all five samples inside the circle.
+        const stepX = width / columns;
+        const stepY = height / rows;
+        const innerRadius = Math.max(0, radius - Math.max(stepX, stepY));
+        let sum = 0;
+        let squares = 0;
+        let count = 0;
+        for (let row = 1; row < rows - 1; row++) {
+          const dy = top + (row + 0.5) * stepY - y;
+          for (let column = 1; column < columns - 1; column++) {
+            const dx = left + (column + 0.5) * stepX - x;
+            if (dx * dx + dy * dy > innerRadius * innerRadius) continue;
+            const i = row * columns + column;
+            const edge = luma[i - columns] + luma[i + columns] + luma[i - 1] + luma[i + 1] - 4 * luma[i];
+            sum += edge;
+            squares += edge * edge;
+            count++;
+          }
+        }
+        const score = count ? Math.max(0, squares / count - (sum / count) ** 2).toFixed(1) : "—";
+        focusScore.value = `Sharpness ${score}`;
+      }
+
+      function updateFocusAssist() {
+        const session = controlSession;
+        const mode = session?.track.getSettings().focusMode ?? session?.values.focusMode ?? session?.modes.focusMode;
+        const active = Boolean(session && !session.metering && mode === "manual" && video.videoWidth);
+        viewport.toggleAttribute("data-focus-assist", active);
+        viewport.toggleAttribute("tabindex", active);
+        if (active) viewport.tabIndex = 0;
+        const region = active ? session.focusRegion : null;
+        focusHint.hidden = !active || Boolean(region);
+        for (const element of [focusCircle, focusScore, focusMove, focusResize, focusDelete]) element.hidden = !region;
+        if (!region) {
+          focusDrag = null;
+          clearInterval(focusTimer);
+          focusTimer = null;
+          return;
+        }
+
+        const geometry = previewGeometry();
+        if (!geometry.scale) return;
+        const center = sourceToPreview(region, geometry);
+        const bounds = viewport.getBoundingClientRect();
+        const x = center.x - bounds.left;
+        const y = center.y - bounds.top;
+        const radius = region.radius * geometry.scale;
+        focusCircle.style.left = `${x - radius}px`;
+        focusCircle.style.top = `${y - radius}px`;
+        focusCircle.style.width = focusCircle.style.height = `${radius * 2}px`;
+
+        const inset = 22;
+        const resizeOnRight = x + radius + inset <= bounds.width || x < bounds.width / 2;
+        const deleteAbove = y - radius >= inset || y > bounds.height / 2;
+        const handleX = x + radius * (resizeOnRight ? 1 : -1);
+        const handleY = y + radius * (deleteAbove ? -1 : 1);
+        for (const [handle, left, top] of [[focusMove, x, y], [focusResize, handleX, y], [focusDelete, x, handleY]]) {
+          handle.style.left = `${clamp(left, inset, Math.max(inset, bounds.width - inset))}px`;
+          handle.style.top = `${clamp(top, inset, Math.max(inset, bounds.height - inset))}px`;
+        }
+
+        if (focusTimer === null) {
+          focusScore.value = "Sharpness …";
+          measureFocus(region);
+          focusTimer = setInterval(() => {
+            if (!document.hidden && session.focusRegion) measureFocus(session.focusRegion);
+          }, 125);
+        }
+      }
+
+      function boundFocusRegion(region, geometry) {
+        const bounds = viewport.getBoundingClientRect();
+        const center = sourceToPreview(region, geometry);
+        const visible = previewToSource(clamp(center.x, bounds.left, bounds.right), clamp(center.y, bounds.top, bounds.bottom), geometry);
+        region.x = clamp(visible.x, 0, video.videoWidth);
+        region.y = clamp(visible.y, 0, video.videoHeight);
+        const maxRadius = Math.hypot(video.videoWidth, video.videoHeight) / 2;
+        region.radius = clamp(region.radius, Math.min(44 / geometry.scale, maxRadius), maxRadius);
+      }
+
+      focusDelete.addEventListener("click", () => {
+        if (controlSession) controlSession.focusRegion = null;
+        updateFocusAssist();
+      });
+
+      viewport.addEventListener("pointerdown", (event) => {
+        if (!viewport.hasAttribute("data-focus-assist") || !event.isPrimary || event.button !== 0 || event.target === focusDelete) return;
+        const geometry = previewGeometry();
+        if (!geometry.scale) return;
+        const session = controlSession;
+        const point = previewToSource(event.clientX, event.clientY, geometry);
+        const before = session.focusRegion;
+        const action = event.target === focusResize ? "resize" :
+          event.target === focusMove || event.target === focusCircle ? "move" : "create";
+        const region = action === "create" ? { ...point, radius: 44 / geometry.scale } : { ...before };
+        boundFocusRegion(region, geometry);
+        const distance = Math.hypot(point.x - region.x, point.y - region.y);
+        focusDrag = { id: event.pointerId, point, region, before, action, distance };
+        session.focusRegion = { ...region };
+        viewport.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        updateFocusAssist();
+      });
+
+      viewport.addEventListener("pointermove", (event) => {
+        if (focusDrag?.id !== event.pointerId) return;
+        const geometry = previewGeometry();
+        if (!geometry.scale) return;
+        const point = previewToSource(event.clientX, event.clientY, geometry);
+        const { action, point: start, distance, region: original } = focusDrag;
+        const region = { ...original };
+        if (action === "move") {
+          region.x += point.x - start.x;
+          region.y += point.y - start.y;
+        } else {
+          const radius = Math.hypot(point.x - original.x, point.y - original.y);
+          region.radius = action === "create" ? radius : original.radius + radius - distance;
+        }
+        boundFocusRegion(region, geometry);
+        controlSession.focusRegion = region;
+        updateFocusAssist();
+      });
+
+      viewport.addEventListener("pointerup", (event) => {
+        if (focusDrag?.id === event.pointerId) focusDrag = null;
+      });
+      viewport.addEventListener("lostpointercapture", (event) => {
+        if (focusDrag?.id !== event.pointerId) return;
+        controlSession.focusRegion = focusDrag.before;
+        focusDrag = null;
+        updateFocusAssist();
+      });
+
+      viewport.addEventListener("keydown", (event) => {
+        const region = controlSession?.focusRegion;
+        if (event.target === viewport && event.key === "Enter" && viewport.hasAttribute("data-focus-assist") && !region) {
+          const bounds = viewport.getBoundingClientRect();
+          const geometry = previewGeometry();
+          if (!geometry.scale) return;
+          const center = previewToSource(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, geometry);
+          controlSession.focusRegion = { ...center, radius: 44 / geometry.scale };
+          boundFocusRegion(controlSession.focusRegion, geometry);
+          updateFocusAssist();
+          focusMove.focus();
+          return;
+        }
+        if (!region || !event.target.matches(".focus-handle")) return;
+        if (event.key === "Delete" || event.key === "Backspace") {
+          event.preventDefault();
+          focusDelete.click();
+          return;
+        }
+        if (event.target !== focusMove && event.target !== focusResize) return;
+        const dx = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
+        const dy = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+        if (!dx && !dy) return;
+        event.preventDefault();
+        const geometry = previewGeometry();
+        if (!geometry.scale) return;
+        if (event.target === focusResize) {
+          region.radius += ((dx || dy) * 8) / geometry.scale;
+        } else {
+          const center = sourceToPreview(region, geometry);
+          Object.assign(region, previewToSource(center.x + dx * 8, center.y + dy * 8, geometry));
+        }
+        boundFocusRegion(region, geometry);
+        updateFocusAssist();
+      });
+
+      new ResizeObserver(updateFocusAssist).observe(viewport);
+
+      cameraControls.addEventListener("toggle", updateMeteringCursor);
+      resetControls.addEventListener("click", () => {
+        if (controlSession) restoreCameraControls(controlSession);
+      });
+      video.addEventListener("click", (event) => {
+        const session = controlSession;
+        if (!cameraControls.open || !session?.metering || !video.videoWidth || !video.videoHeight) return;
+        const geometry = previewGeometry();
+        if (!geometry.scale) return;
+        const point = previewToSource(event.clientX, event.clientY, geometry);
+        const x = point.x / video.videoWidth;
+        const y = point.y / video.videoHeight;
+        if (x < 0 || x > 1 || y < 0 || y > 1) return;
+        applyCameraControl(session, "pointsOfInterest", [{ x, y }], "Metering point");
+      });
 
       // UI Tone Synth
       function playShutterSound() {
@@ -377,13 +1104,42 @@
         });
       }
 
+      function stopCamera() {
+        currentStream?.getTracks().forEach((track) => track.stop());
+        currentStream = null;
+        controlSession = null;
+        video.onloadedmetadata = null;
+        video.srcObject = null;
+        cameraControls.hidden = true;
+        trackControls.hidden = true;
+        photoControls.hidden = true;
+        trackControls.replaceChildren();
+        photoControls.replaceChildren();
+        controlStatus.textContent = "";
+        updateMeteringCursor();
+        updateFocusAssist();
+      }
+
+      async function openCamera(videoConstraints) {
+        const media = navigator.mediaDevices;
+        const supported = media.getSupportedConstraints?.() ?? {};
+        const ptz = Object.fromEntries(["pan", "tilt", "zoom"].filter((key) => supported[key]).map((key) => [key, true]));
+        if (Object.keys(ptz).length) {
+          try {
+            return await media.getUserMedia({ video: { ...videoConstraints, ...ptz } });
+          } catch (error) {
+            if (error.name !== "NotAllowedError" && error.name !== "OverconstrainedError") throw error;
+          }
+        }
+        return media.getUserMedia({ video: videoConstraints });
+      }
+
       // Mount Active Stream
       async function startCamera(deviceId = null, resolution = "MAX") {
-        if (currentStream) {
-          currentStream.getTracks().forEach((track) => track.stop());
-        }
+        stopCamera();
+        activeStats.innerText = "STATUS: STARTING CAMERA...";
 
-        let videoConstraint = {};
+        const videoConstraint = {};
 
         if (deviceId) {
           videoConstraint.deviceId = { exact: deviceId };
@@ -399,18 +1155,21 @@
         }
 
         try {
-          currentStream = await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: videoConstraint,
-          });
-
-          video.srcObject = currentStream;
-
+          const stream = await openCamera(videoConstraint);
+          currentStream = stream;
+          const [track] = stream.getVideoTracks();
           video.onloadedmetadata = () => {
-            const track = currentStream.getVideoTracks()[0];
+            if (currentStream !== stream) return;
             const settings = track.getSettings();
             activeStats.innerText = `ACTIVE: ${settings.width || video.videoWidth}x${settings.height || video.videoHeight} @ ${Math.round(settings.frameRate || 0)}FPS`;
+            if (controlSession?.track !== track) showCameraControls(track);
           };
+          track.addEventListener("ended", () => {
+            if (currentStream !== stream) return;
+            stopCamera();
+            activeStats.innerText = "STATUS: CAMERA DISCONNECTED";
+          });
+          video.srcObject = stream;
         } catch (err) {
           console.error(err);
           activeStats.innerText = `ERR: ${err.name.toUpperCase()}`;
@@ -422,34 +1181,86 @@
         video.style.transform = `rotate(${rotation}deg) scaleX(${scaleX})`;
         btnMirror.innerText = `MIRROR: ${mirror ? "ON" : "OFF"}`;
         btnRotate.innerText = `ROT: ${rotation}°`;
+        updateFocusAssist();
       }
 
       async function captureFrame() {
-        if (!currentStream) return;
+        const stream = currentStream;
+        if (!stream || !video.videoWidth || capturing) return;
+        const session = controlSession;
+        capturing = true;
+        try {
+          await session?.pending;
+          if (currentStream !== stream) return;
+          const photo = session?.photo;
+          const useStill = photo?.enabled.checked;
+          const options = {};
+          if (useStill) {
+            for (const [key, input] of Object.entries(photo.options)) {
+              if (!input.validity.valid) {
+                cameraControls.open = true;
+                input.reportValidity();
+                return;
+              }
+              if (input.value === "") continue;
+              if (key === "redEyeReduction") options[key] = input.value === "true";
+              else options[key] = input.type === "number" ? input.valueAsNumber : input.value;
+            }
+          }
+          flash.style.opacity = "1";
+          setTimeout(() => (flash.style.opacity = "0"), 40);
+          playShutterSound();
+          await saveCapture(stream, mirror, rotation, useStill ? photo.capture : null, options);
+        } catch (error) {
+          if (currentStream === stream) activeStats.innerText = "ERR: CAPTURE FAILED";
+          console.warn(error);
+        } finally {
+          capturing = false;
+        }
+      }
 
-        flash.style.opacity = "1";
-        setTimeout(() => (flash.style.opacity = "0"), 40);
-        playShutterSound();
-
-        const videoTrack = currentStream.getVideoTracks()[0];
+      async function saveCapture(stream, mirrored, angle, stillCapture, options) {
         let bitmap = null;
+        let stillBlob = null;
 
-        if ("ImageCapture" in window) {
+        if (stillCapture) {
           try {
-            const captureDevice = new ImageCapture(videoTrack);
+            stillBlob = await stillCapture.takePhoto(options);
+            bitmap = await createImageBitmap(stillBlob);
+            if (currentStream === stream) controlStatus.textContent = "";
+          } catch (error) {
+            stillBlob = null;
+            if (currentStream === stream) controlStatus.textContent = "Still capture failed. Saving a video frame.";
+            console.warn(error);
+          }
+        }
+
+        if (!bitmap && currentStream === stream && "ImageCapture" in window) {
+          try {
+            const captureDevice = new ImageCapture(stream.getVideoTracks()[0]);
             bitmap = await captureDevice.grabFrame();
           } catch (e) {
             console.warn("ImageCapture fallback to canvas draw", e);
           }
         }
 
+        if (currentStream !== stream) {
+          bitmap?.close();
+          return;
+        }
         const sourceWidth = bitmap ? bitmap.width : video.videoWidth;
         const sourceHeight = bitmap ? bitmap.height : video.videoHeight;
+        if (stillBlob?.type === "image/jpeg" && bitmap && !mirrored && angle === 0) {
+          bitmap.close();
+          addPhoto(stillBlob, sourceWidth, sourceHeight);
+          return;
+        }
+        if (!sourceWidth || !sourceHeight) return;
 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
 
-        if (rotation === 90 || rotation === 270) {
+        if (angle === 90 || angle === 270) {
           canvas.width = sourceHeight;
           canvas.height = sourceWidth;
         } else {
@@ -459,26 +1270,27 @@
 
         ctx.save();
         ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate((rotation * Math.PI) / 180);
-        ctx.scale(mirror ? -1 : 1, 1);
+        ctx.rotate((angle * Math.PI) / 180);
+        ctx.scale(mirrored ? -1 : 1, 1);
 
         if (bitmap) {
           ctx.drawImage(bitmap, -sourceWidth / 2, -sourceHeight / 2);
+          bitmap.close();
         } else {
           ctx.drawImage(video, -sourceWidth / 2, -sourceHeight / 2);
         }
         ctx.restore();
 
-        canvas.toBlob(
-          (blob) => {
-            const id = "RAW_" + new Date().toISOString().replace(/[:.]/g, "-");
-            const dataUrl = URL.createObjectURL(blob);
-            photos.unshift({ id, blob, dataUrl, width: canvas.width, height: canvas.height });
-            renderGallery();
-          },
-          "image/jpeg",
-          1.0,
-        );
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 1.0));
+        if (!blob) throw new Error("Could not encode photo");
+        addPhoto(blob, canvas.width, canvas.height);
+      }
+
+      function addPhoto(blob, width, height) {
+        const id = "RAW_" + new Date().toISOString().replace(/[:.]/g, "-");
+        const dataUrl = URL.createObjectURL(blob);
+        photos.unshift({ id, blob, dataUrl, width, height });
+        renderGallery();
       }
 
       function renderGallery() {
@@ -552,34 +1364,53 @@
         updateTransforms();
       });
 
-      cameraSelect.addEventListener("change", async (e) => {
-        selectedDeviceId = e.target.value;
-        await scanSupportedResolutions(selectedDeviceId);
-        startCamera(selectedDeviceId, resolutionSelect.value);
+      async function configureCamera(task) {
+        cameraSelect.disabled = true;
+        resolutionSelect.disabled = true;
+        try {
+          await task();
+        } catch (error) {
+          console.error(error);
+          activeStats.innerText = `ERR: ${error.name.toUpperCase()}`;
+        } finally {
+          cameraSelect.disabled = false;
+          resolutionSelect.disabled = false;
+        }
+      }
+
+      cameraSelect.addEventListener("change", () => {
+        configureCamera(async () => {
+          selectedDeviceId = cameraSelect.value;
+          stopCamera();
+          activeStats.innerText = "STATUS: SCANNING RESOLUTIONS...";
+          await scanSupportedResolutions(selectedDeviceId);
+          await startCamera(selectedDeviceId, resolutionSelect.value);
+        });
       });
 
-      resolutionSelect.addEventListener("change", (e) => {
-        startCamera(selectedDeviceId, e.target.value);
+      resolutionSelect.addEventListener("change", () => {
+        configureCamera(() => startCamera(selectedDeviceId, resolutionSelect.value));
       });
 
       btnCapture.addEventListener("click", captureFrame);
 
       window.addEventListener("keydown", (e) => {
-        if (e.code === "Space" && e.target.tagName !== "BUTTON" && e.target.tagName !== "SELECT") {
+        if (e.code === "Space" && !e.repeat && !e.target.closest?.("button, select, input, label, summary")) {
           e.preventDefault();
           captureFrame();
         }
       });
 
       // Initialization Sequence
-      (async function init() {
+      configureCamera(async () => {
         await startCamera();
         const devices = await getDevices();
         if (devices.length > 0) {
-          selectedDeviceId = devices[0].deviceId;
+          selectedDeviceId = currentStream?.getVideoTracks()[0].getSettings().deviceId || devices[0].deviceId;
+          cameraSelect.value = selectedDeviceId;
           await scanSupportedResolutions(selectedDeviceId);
         }
-      })();
+      });
     </script>
   </body>
 </html>
