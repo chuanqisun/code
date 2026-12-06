@@ -192,7 +192,7 @@
       <span><span class="label">State:</span> <span id="m-state">idle</span></span>
     </div>
 
-    <textarea id="output" readonly placeholder="Transcription will appear here..."></textarea>
+    <textarea id="output" placeholder="Transcription will appear here..."></textarea>
 
     <script>
       // ───────────────────────── Constants ─────────────────────────
@@ -214,10 +214,10 @@
       ];
 
       const UI_STATES = {
-        idle: { record: true, stop: false, submit: false, indicator: false },
-        recording: { record: false, stop: true, submit: false, indicator: true },
-        recorded: { record: true, stop: false, submit: true, indicator: false },
-        uploading: { record: false, stop: false, submit: false, indicator: false },
+        idle: { record: true, stop: false, submit: false, indicator: false, editable: true },
+        recording: { record: false, stop: true, submit: false, indicator: true, editable: false },
+        recorded: { record: true, stop: false, submit: true, indicator: false, editable: true },
+        uploading: { record: false, stop: false, submit: false, indicator: false, editable: false },
       };
 
       const AZURE_ENDPOINT_FIELD = {
@@ -451,7 +451,6 @@
           micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           recorder = createRecorder(currentProvider.audioFormat);
           recordedChunks = [];
-          output.value = "";
           metrics = createMetrics("recording");
           startMetricsInterval();
           setUI("recording");
@@ -476,7 +475,6 @@
         if (!recordedChunks.length) return setStatus("Record audio first");
 
         setUI("uploading", `Uploading to ${currentProvider.name}...`);
-        output.value = "";
         Object.assign(metrics, { transmitted: 0, stopTime: Date.now(), resultTime: null });
         startMetricsInterval();
 
@@ -525,11 +523,15 @@
 
       async function runTranscription(config, audioStream) {
         Object.assign(metrics, { transmitStartTime: Date.now(), state: "uploading" });
+        const baseText = output.value;
+        const setOutput = (text) => {
+          output.value = joinOutput(baseText, text);
+        };
 
         try {
           let text;
           if (currentProvider.transcribe) {
-            text = await currentProvider.transcribe(config, audioStream);
+            text = await currentProvider.transcribe(config, audioStream, setOutput);
           } else {
             const { url, headers, body } = buildRequest(currentProvider, config, audioStream, recorder);
             const resp = await fetch(url, { method: "POST", headers, body: body.pipeThrough(meterStream()), duplex: "half" });
@@ -540,13 +542,19 @@
           }
           // Realtime providers stamp resultTime when the final message arrives; HTTP ones stamp it here.
           Object.assign(metrics, { resultTime: metrics.resultTime ?? Date.now(), state: "done" });
-          output.value = text;
+          setOutput(text);
           setStatus(`Done. ${text.length} chars. Latency: ${metrics.resultTime - metrics.stopTime}ms`);
         } catch (err) {
           metrics.state = "error";
-          output.value = "Error: " + err.message;
-          setStatus("Failed");
+          output.value = baseText;
+          setStatus("Error: " + err.message);
         }
+      }
+
+      function joinOutput(base, addition) {
+        if (!base) return addition;
+        if (!addition) return base;
+        return `${base} ${addition}`;
       }
 
       function trackChunk(chunk) {
@@ -561,11 +569,12 @@
       // ───────────────────────── UI helpers ─────────────────────────
 
       function setUI(state, message) {
-        const { record, stop, submit, indicator } = UI_STATES[state];
+        const { record, stop, submit, indicator, editable } = UI_STATES[state];
         recordBtn.disabled = !record;
         stopBtn.disabled = !stop;
         submitBtn.disabled = !submit;
         recordingIndicator.hidden = !indicator;
+        output.readOnly = !editable;
         if (message != null) setStatus(message);
       }
 
@@ -696,7 +705,7 @@
 
       // ElevenLabs Scribe v2 Realtime over a raw WebSocket (manual commit strategy).
       // Docs: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
-      async function elevenLabsRealtimeTranscribe(config, audioStream) {
+      async function elevenLabsRealtimeTranscribe(config, audioStream, onPartial) {
         const key = config.key.trim();
 
         metrics.state = "fetching token";
@@ -715,7 +724,7 @@
           const segments = []; // auto-committed segments (server commits at ~36s without a manual commit)
           let commitSent = false;
           let partial = "";
-          const show = () => (output.value = [...segments, partial].filter(Boolean).join(" "));
+          const show = () => onPartial([...segments, partial].filter(Boolean).join(" "));
 
           ws.onmessage = ({ data }) => {
             const msg = JSON.parse(data);
@@ -775,7 +784,7 @@
       // MAI-Transcribe-2-Streaming via the Azure Speech SDK (continuous recognition from a push stream).
       // Closing the push stream acts as the commit: the service finalizes, then fires sessionStopped.
       // Docs: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe-2-streaming-speech-sdk?pivots=programming-language-javascript
-      async function maiStreamingSdkTranscribe(config, audioStream) {
+      async function maiStreamingSdkTranscribe(config, audioStream, onPartial) {
         metrics.state = "loading Speech SDK";
         const sdk = await import(SPEECH_SDK_URL);
 
@@ -786,7 +795,7 @@
 
         const finals = [];
         let partial = "";
-        const show = () => (output.value = [...finals, partial].filter(Boolean).join(" "));
+        const show = () => onPartial([...finals, partial].filter(Boolean).join(" "));
 
         const result = new Promise((resolve, reject) => {
           recognizer.recognizing = (_, e) => {
