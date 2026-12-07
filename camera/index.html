@@ -259,9 +259,12 @@
       }
 
       #viewport-container[data-focus-assist] {
-        cursor: crosshair;
         touch-action: none;
         user-select: none;
+      }
+
+      #viewport-container[data-focus-assist]:not([data-reticle-open]) {
+        cursor: crosshair;
       }
 
       #viewport-container[data-focus-assist] video { transition: none; }
@@ -270,49 +273,437 @@
         position: absolute;
         top: 8px;
         left: 8px;
-        padding: 4px 6px;
-        background: #000c;
+        padding: 5px 8px;
+        background: rgba(10, 10, 10, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: var(--fg);
+        font-size: 11px;
+        text-transform: uppercase;
+        cursor: pointer;
+        z-index: 6;
+      }
+
+      .focus-assist-hint:hover {
+        border-color: #fff;
+        background: #222;
+      }
+
+      #reticle {
+        position: absolute;
+        width: 0;
+        height: 0;
         pointer-events: none;
+        z-index: 5;
+      }
+
+      #reticle[hidden] {
+        display: none;
       }
 
       #focus-circle {
         position: absolute;
-        border: 2px solid white;
-        box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+        border: 1.5px solid rgba(255, 255, 255, 0.9);
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(0, 0, 0, 0.65);
         border-radius: 50%;
-        cursor: move;
+        pointer-events: auto;
+        cursor: grab;
       }
 
-      .focus-handle {
+      #focus-circle:active {
+        cursor: grabbing;
+      }
+
+      /* Precision center crosshair with open center aperture */
+      .reticle-crosshair {
         position: absolute;
-        transform: translate(-50%, -50%);
-        padding: 0;
-        width: 44px;
-        height: 44px;
-        border: 0;
-        border-radius: 50%;
-        background: transparent;
-        display: grid;
-        place-items: center;
-      }
-
-      .focus-handle[hidden] { display: none; }
-
-      .focus-handle span {
-        display: grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        border: 1px solid white;
-        border-radius: 50%;
-        background: #181818;
-        color: white;
-        font-size: 17px;
+        inset: 0;
         pointer-events: none;
       }
 
-      #focus-resize { cursor: ew-resize; }
-      #focus-move { cursor: move; }
+      .reticle-crosshair::before,
+      .reticle-crosshair::after {
+        content: "";
+        position: absolute;
+        background: rgba(255, 255, 255, 0.55);
+        box-shadow: 0 0 2px #000;
+      }
+
+      .reticle-crosshair::before {
+        top: 50%;
+        left: 50%;
+        width: 18px;
+        height: 1px;
+        transform: translate(-50%, -50%);
+        mask-image: linear-gradient(to right, #000 0 6px, transparent 6px 12px, #000 12px 100%);
+        -webkit-mask-image: linear-gradient(to right, #000 0 6px, transparent 6px 12px, #000 12px 100%);
+      }
+
+      .reticle-crosshair::after {
+        top: 50%;
+        left: 50%;
+        width: 1px;
+        height: 18px;
+        transform: translate(-50%, -50%);
+        mask-image: linear-gradient(to bottom, #000 0 6px, transparent 6px 12px, #000 12px 100%);
+        -webkit-mask-image: linear-gradient(to bottom, #000 0 6px, transparent 6px 12px, #000 12px 100%);
+      }
+
+      /* Curved SVG Dials */
+      #reticle-svg {
+        position: absolute;
+        overflow: visible;
+        pointer-events: none;
+      }
+
+      .reticle-dial {
+        outline: none;
+      }
+
+      .reticle-dial .dial-hit {
+        fill: none;
+        stroke: transparent;
+        stroke-width: 34;
+        stroke-linecap: round;
+        pointer-events: stroke;
+        cursor: ns-resize;
+      }
+
+      .reticle-dial .dial-track-bg {
+        fill: none;
+        stroke: rgba(0, 0, 0, 0.65);
+        stroke-width: 16;
+        stroke-linecap: round;
+        pointer-events: none;
+        transition: stroke 0.12s ease;
+      }
+
+      .reticle-dial .dial-track {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.28);
+        stroke-width: 2;
+        stroke-linecap: round;
+        pointer-events: none;
+        transition: stroke 0.12s ease;
+      }
+
+      .reticle-dial .dial-ticks line {
+        stroke: rgba(255, 255, 255, 0.35);
+        stroke-width: 1;
+        pointer-events: none;
+      }
+
+      .reticle-dial .dial-ticks line.major {
+        stroke: rgba(255, 255, 255, 0.65);
+        stroke-width: 1.25;
+      }
+
+      .reticle-dial .dial-fill {
+        fill: none;
+        stroke: #ffffff;
+        stroke-width: 3;
+        stroke-linecap: round;
+        pointer-events: none;
+      }
+
+      .reticle-dial .dial-baseline {
+        stroke: rgba(255, 255, 255, 0.55);
+        stroke-width: 1.5;
+        pointer-events: none;
+      }
+
+      .reticle-dial .dial-thumb {
+        fill: #ffffff;
+        stroke: #000000;
+        stroke-width: 1.5;
+        pointer-events: none;
+        transition: transform 0.08s ease;
+      }
+
+      .reticle-dial[data-mode="auto"] .dial-fill {
+        stroke: rgba(255, 255, 255, 0.45);
+      }
+
+      .reticle-dial[data-mode="auto"] .dial-thumb {
+        fill: #121212;
+        stroke: #ffffff;
+        stroke-width: 2;
+      }
+
+      .reticle-dial:hover .dial-track-bg,
+      .reticle-dial[data-active="true"] .dial-track-bg {
+        stroke: rgba(0, 0, 0, 0.85);
+      }
+
+      .reticle-dial:hover .dial-track,
+      .reticle-dial[data-active="true"] .dial-track {
+        stroke: rgba(255, 255, 255, 0.6);
+      }
+
+      .reticle-dial:focus-visible .dial-track {
+        stroke: #ffffff;
+        stroke-width: 2.5;
+      }
+
+      .reticle-dial[data-disabled="true"] {
+        opacity: 0.25;
+      }
+
+      .reticle-dial[data-disabled="true"] .dial-hit {
+        cursor: not-allowed;
+      }
+
+      .reticle-dial[data-disabled="true"] .dial-fill,
+      .reticle-dial[data-disabled="true"] .dial-thumb,
+      .reticle-dial[data-disabled="true"] .dial-baseline {
+        display: none;
+      }
+
+      /* Dial Readout & Mode Pills */
+      .dial-panel {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        pointer-events: auto;
+        user-select: none;
+      }
+
+      .dial-panel.left {
+        flex-direction: row;
+        transform: translate(-100%, -50%);
+      }
+
+      .dial-panel.right {
+        flex-direction: row-reverse;
+        transform: translate(0, -50%);
+      }
+
+      .dial-panel[data-disabled="true"] {
+        opacity: 0.42;
+      }
+
+      .dial-readout {
+        background: rgba(10, 10, 10, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        padding: 3px 6px;
+        display: flex;
+        flex-direction: column;
+        min-width: 60px;
+        cursor: ns-resize;
+        backdrop-filter: blur(2px);
+        transition: border-color 0.12s ease, background 0.12s ease;
+      }
+
+      .dial-panel.left .dial-readout {
+        text-align: right;
+      }
+
+      .dial-panel.right .dial-readout {
+        text-align: left;
+      }
+
+      .dial-panel:not([data-disabled="true"]) .dial-readout:hover,
+      .dial-panel[data-active="true"] .dial-readout {
+        border-color: #ffffff;
+        background: rgba(20, 20, 20, 0.94);
+      }
+
+      .dial-panel[data-disabled="true"] .dial-readout {
+        cursor: not-allowed;
+      }
+
+      .dial-tag {
+        font-size: 9px;
+        color: #9a9a9a;
+        letter-spacing: 0.08em;
+        line-height: 1.1;
+      }
+
+      .dial-val {
+        font-size: 11px;
+        color: #ffffff;
+        font-weight: bold;
+        white-space: nowrap;
+        line-height: 1.3;
+      }
+
+      .dial-mode-btn {
+        padding: 3px 5px;
+        font-size: 10px;
+        font-weight: bold;
+        line-height: 1;
+        min-height: 24px;
+        background: rgba(10, 10, 10, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        color: #cccccc;
+        backdrop-filter: blur(2px);
+      }
+
+      .dial-mode-btn[data-manual="true"] {
+        background: #ffffff;
+        color: #000000;
+        border-color: #ffffff;
+      }
+
+      .dial-mode-btn:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      .dial-mode-btn:disabled:hover {
+        border-color: rgba(255, 255, 255, 0.35);
+        background: rgba(10, 10, 10, 0.82);
+      }
+
+      /* Top Sharpness & Bottom Exposure Histogram HUD Cards */
+      .reticle-hud-card {
+        position: absolute;
+        width: 144px;
+        padding: 4px 6px;
+        background: rgba(10, 10, 10, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        pointer-events: auto;
+        user-select: none;
+        backdrop-filter: blur(2px);
+      }
+
+      #reticle-sharpness {
+        transform: translate(-50%, -100%);
+        cursor: pointer;
+      }
+
+      #reticle-sharpness:hover {
+        border-color: rgba(255, 255, 255, 0.6);
+      }
+
+      #reticle-histogram {
+        transform: translate(-50%, 0);
+      }
+
+      .hud-card-header,
+      .hud-card-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        line-height: 1.1;
+      }
+
+      .hud-card-header {
+        margin-bottom: 3px;
+      }
+
+      .hud-card-footer {
+        margin-top: 3px;
+      }
+
+      .hud-label {
+        font-size: 9px;
+        color: #9a9a9a;
+        letter-spacing: 0.06em;
+      }
+
+      .hud-val {
+        font-size: 11px;
+        font-weight: bold;
+        color: #ffffff;
+      }
+
+      .hud-val.at-peak {
+        color: #4ade80;
+      }
+
+      .hud-sub {
+        font-size: 9px;
+        color: #9a9a9a;
+        margin-left: auto;
+      }
+
+      #sharpness-canvas,
+      #histogram-canvas {
+        display: block;
+        width: 100%;
+        background: rgba(0, 0, 0, 0.45);
+      }
+
+      #sharpness-canvas {
+        height: 26px;
+      }
+
+      #histogram-canvas {
+        height: 34px;
+      }
+
+      .sharpness-bar-track {
+        height: 3px;
+        margin-top: 3px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+
+      #sharpness-bar-fill {
+        height: 100%;
+        width: 0%;
+        background: #ffffff;
+        transition: width 0.08s linear, background-color 0.12s ease;
+      }
+
+      #sharpness-bar-fill.at-peak {
+        background: #4ade80;
+      }
+
+      .clip-badge {
+        font-size: 9px;
+        font-weight: bold;
+        padding: 0 3px;
+        line-height: 1.2;
+      }
+
+      .clip-badge[hidden] {
+        display: none;
+      }
+
+      .clip-badge.low {
+        background: #2563eb;
+        color: #ffffff;
+      }
+
+      .clip-badge.high {
+        background: var(--danger);
+        color: #000000;
+      }
+
+      /* Compact Reticle Utility Handles */
+      .reticle-btn {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        border-radius: 50%;
+        background: rgba(10, 10, 10, 0.84);
+        color: #f0f0f0;
+        font-size: 13px;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        pointer-events: auto;
+      }
+
+      .reticle-btn:hover {
+        background: #ffffff;
+        color: #000000;
+        border-color: #ffffff;
+      }
+
+      #focus-move { cursor: grab; }
+      #focus-resize { cursor: nwse-resize; }
+      #focus-delete:hover {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: #000000;
+      }
 
       select:focus-visible, button:focus-visible, summary:focus-visible {
         outline: 1px solid var(--border-focus);
@@ -441,12 +832,74 @@
       <!-- Live Preview -->
       <div id="viewport-container">
         <video id="video" autoplay playsinline muted></video>
-        <div id="focus-hint" class="focus-assist-hint" hidden>Tap or drag to sample focus</div>
-        <div id="focus-circle" hidden></div>
-        <output id="focus-score" class="focus-assist-hint" aria-live="off" hidden></output>
-        <button id="focus-move" class="focus-handle" type="button" aria-label="Move focus circle" title="Drag to move or use arrow keys" hidden><span aria-hidden="true">✥</span></button>
-        <button id="focus-resize" class="focus-handle" type="button" aria-label="Resize focus circle" title="Drag to resize or use arrow keys" hidden><span aria-hidden="true">↔</span></button>
-        <button id="focus-delete" class="focus-handle" type="button" aria-label="Delete focus circle" title="Delete focus circle" hidden><span aria-hidden="true">×</span></button>
+        <button id="focus-hint" class="focus-assist-hint" type="button" hidden>RETICLE OFF — CLICK OR DRAG TO OPEN</button>
+        <div id="reticle" hidden>
+          <div id="focus-circle">
+            <div class="reticle-crosshair" aria-hidden="true"></div>
+          </div>
+
+          <svg id="reticle-svg">
+            <g id="dial-focus" class="reticle-dial" role="slider" tabindex="0" aria-label="Focus distance">
+              <path class="dial-hit" />
+              <path class="dial-track-bg" />
+              <path class="dial-track" />
+              <g class="dial-ticks"></g>
+              <path class="dial-fill" />
+              <line class="dial-baseline" />
+              <circle class="dial-thumb" r="6" />
+            </g>
+            <g id="dial-exposure" class="reticle-dial" role="slider" tabindex="0" aria-label="Exposure time">
+              <path class="dial-hit" />
+              <path class="dial-track-bg" />
+              <path class="dial-track" />
+              <g class="dial-ticks"></g>
+              <path class="dial-fill" />
+              <line class="dial-baseline" />
+              <circle class="dial-thumb" r="6" />
+            </g>
+          </svg>
+
+          <div id="reticle-sharpness" class="reticle-hud-card" title="Sharpness (Laplacian variance) · Click to reset peak">
+            <div class="hud-card-header">
+              <span class="hud-label">SHP</span>
+              <span id="sharpness-value" class="hud-val">—</span>
+              <span id="sharpness-peak" class="hud-sub">PK —</span>
+            </div>
+            <canvas id="sharpness-canvas" width="264" height="52"></canvas>
+            <div class="sharpness-bar-track">
+              <div id="sharpness-bar-fill"></div>
+            </div>
+          </div>
+
+          <div id="reticle-histogram" class="reticle-hud-card" title="Reticle luminance histogram">
+            <canvas id="histogram-canvas" width="264" height="68"></canvas>
+            <div class="hud-card-footer">
+              <span class="hud-label">LUM <span id="hist-mean">—</span></span>
+              <span id="hist-clip-low" class="clip-badge low" hidden>BLK</span>
+              <span id="hist-clip-high" class="clip-badge high" hidden>CLIP</span>
+            </div>
+          </div>
+
+          <div id="dial-focus-panel" class="dial-panel left">
+            <button id="dial-focus-mode" class="dial-mode-btn" type="button" title="Toggle Auto / Manual Focus">AF</button>
+            <div id="dial-focus-readout" class="dial-readout" title="Drag or scroll to adjust focus · Double-click to reset">
+              <span class="dial-tag">FOC</span>
+              <span id="dial-focus-val" class="dial-val">—</span>
+            </div>
+          </div>
+
+          <div id="dial-exposure-panel" class="dial-panel right">
+            <button id="dial-exposure-mode" class="dial-mode-btn" type="button" title="Toggle Auto / Manual Exposure">AE</button>
+            <div id="dial-exposure-readout" class="dial-readout" title="Drag or scroll to adjust exposure time · Double-click to reset">
+              <span class="dial-tag">EXP</span>
+              <span id="dial-exposure-val" class="dial-val">—</span>
+            </div>
+          </div>
+
+          <button id="focus-move" class="reticle-btn" type="button" aria-label="Move reticle" title="Drag to move or use arrow keys">✥</button>
+          <button id="focus-resize" class="reticle-btn" type="button" aria-label="Resize reticle" title="Drag to resize or use arrow keys">⤢</button>
+          <button id="focus-delete" class="reticle-btn" type="button" aria-label="Close reticle" title="Close reticle">×</button>
+        </div>
         <div id="flash"></div>
       </div>
 
@@ -492,11 +945,24 @@
       const video = document.getElementById("video");
       const viewport = document.getElementById("viewport-container");
       const focusHint = document.getElementById("focus-hint");
+      const reticle = document.getElementById("reticle");
+      const reticleSvg = document.getElementById("reticle-svg");
       const focusCircle = document.getElementById("focus-circle");
-      const focusScore = document.getElementById("focus-score");
       const focusMove = document.getElementById("focus-move");
       const focusResize = document.getElementById("focus-resize");
       const focusDelete = document.getElementById("focus-delete");
+      const reticleSharpness = document.getElementById("reticle-sharpness");
+      const sharpnessValue = document.getElementById("sharpness-value");
+      const sharpnessPeak = document.getElementById("sharpness-peak");
+      const sharpnessCanvas = document.getElementById("sharpness-canvas");
+      const sharpnessCtx = sharpnessCanvas.getContext("2d");
+      const sharpnessBarFill = document.getElementById("sharpness-bar-fill");
+      const reticleHistogram = document.getElementById("reticle-histogram");
+      const histogramCanvas = document.getElementById("histogram-canvas");
+      const histogramCtx = histogramCanvas.getContext("2d");
+      const histMean = document.getElementById("hist-mean");
+      const histClipLow = document.getElementById("hist-clip-low");
+      const histClipHigh = document.getElementById("hist-clip-high");
       const cameraSelect = document.getElementById("camera-select");
       const resolutionSelect = document.getElementById("resolution-select");
       const btnCapture = document.getElementById("btn-capture");
@@ -516,26 +982,54 @@
       const controlStatus = document.getElementById("control-status");
       const resetControls = document.getElementById("reset-controls");
 
+      const DIAL_CONFIGS = {
+        focusDistance: {
+          key: "focusDistance",
+          label: "Focus distance",
+          modeKey: "focusMode",
+          side: "left",
+          autoTag: "AF",
+          manualTag: "MF",
+          group: document.getElementById("dial-focus"),
+          panel: document.getElementById("dial-focus-panel"),
+          modeBtn: document.getElementById("dial-focus-mode"),
+          readout: document.getElementById("dial-focus-readout"),
+          valEl: document.getElementById("dial-focus-val"),
+        },
+        exposureTime: {
+          key: "exposureTime",
+          label: "Exposure time",
+          modeKey: "exposureMode",
+          side: "right",
+          autoTag: "AE",
+          manualTag: "M",
+          group: document.getElementById("dial-exposure"),
+          panel: document.getElementById("dial-exposure-panel"),
+          modeBtn: document.getElementById("dial-exposure-mode"),
+          readout: document.getElementById("dial-exposure-readout"),
+          valEl: document.getElementById("dial-exposure-val"),
+        },
+      };
+
       const MODE_LABELS = { none: "Off", manual: "Manual", "single-shot": "Single shot", continuous: "Auto" };
       const CAMERA_MODES = {
         focusMode: "Focus",
         exposureMode: "Exposure",
         whiteBalanceMode: "White balance",
       };
-      const CAMERA_RANGES = {
-        focusDistance: ["Focus distance", "focusMode", ["manual"]],
-        exposureTime: ["Exposure time", "exposureMode", ["manual"]],
+      const BAR_RANGES = {
         exposureCompensation: ["Exposure EV", "exposureMode", ["continuous", "single-shot"]],
         iso: ["ISO"],
         colorTemperature: ["Temp (K)", "whiteBalanceMode", ["manual"]],
-        zoom: ["Zoom"],
-        pan: ["Pan"],
-        tilt: ["Tilt"],
         brightness: ["Brightness"],
         contrast: ["Contrast"],
         saturation: ["Saturation"],
-        sharpness: ["Sharpness"],
       };
+      const HUD_RANGES = {
+        focusDistance: ["Focus distance", "focusMode", ["manual"]],
+        exposureTime: ["Exposure time", "exposureMode", ["manual"]],
+      };
+      const CAMERA_RANGES = { ...HUD_RANGES, ...BAR_RANGES };
 
       function addControl(container, title, input, action = null) {
         const row = document.createElement(action ? "div" : "label");
@@ -613,6 +1107,9 @@
       }
 
       function restoreCameraControls(session) {
+        session.dialPending = {};
+        session.dialDraft = {};
+        session.dialModeDraft = {};
         queueCameraControl(session, async () => {
           const { baseline, track } = session;
           const defaults = {};
@@ -643,6 +1140,8 @@
             }
             session.values = {};
             session.focusRegion = null;
+            session.reticlePendingDefault = true;
+            resetReticleMetrics(session);
             const photo = session.photo;
             if (photo) {
               photo.enabled.checked = false;
@@ -662,12 +1161,20 @@
         const settings = track.getSettings();
         const session = {
           track,
+          caps,
           baseline: settings,
           values: {},
           modes: Object.fromEntries(Object.keys(CAMERA_MODES).map((key) => [key, caps[key]?.[0]])),
           widgets: {},
           pending: Promise.resolve(),
           metering: false,
+          focusRegion: null,
+          reticlePendingDefault: true,
+          reticleMetrics: { history: [], peak: 0 },
+          dialDraft: {},
+          dialModeDraft: {},
+          dialPending: {},
+          dialFlushing: false,
         };
         controlSession = session;
 
@@ -679,7 +1186,7 @@
           session.widgets[key] = { sync: (value) => (input.value = value ?? caps[key][0]) };
         }
 
-        for (const [key, [label, modeKey, modes]] of Object.entries(CAMERA_RANGES)) {
+        for (const [key, [label, modeKey, modes]] of Object.entries(BAR_RANGES)) {
           const range = caps[key];
           if (!hasRange(range) || (modeKey && !modes.some((mode) => caps[modeKey]?.includes(mode)))) continue;
           const input = document.createElement("input");
@@ -695,7 +1202,7 @@
           const customized = () => Number.isFinite(baseline) && Math.abs(input.valueAsNumber - baseline) > 1e-8;
           const showValue = () => {
             const value = input.valueAsNumber;
-            const display = key === "exposureTime" ? `${Number((value / 10).toFixed(3))} ms` : input.value;
+            const display = input.value;
             const canReset = customized();
             resetValue.textContent = display;
             resetValue.tabIndex = canReset ? 0 : -1;
@@ -793,11 +1300,338 @@
 
       const focusCanvas = document.createElement("canvas");
       const focusContext = focusCanvas.getContext("2d", { willReadFrequently: true });
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const DIAL_ARC_HALF_DEG = 50;
+      const MIN_RETICLE_SCREEN_RADIUS = 64;
+      const DEFAULT_RETICLE_SCREEN_RADIUS = 88;
       let focusTimer = null;
       let focusDrag = null;
+      let dialDrag = null;
+      let reticleLayout = { centerX: 0, centerY: 0, radius: DEFAULT_RETICLE_SCREEN_RADIUS, arcR: DEFAULT_RETICLE_SCREEN_RADIUS + 20 };
+      let lastRenderedArcR = 0;
 
       function clamp(value, min, max) {
         return Math.min(max, Math.max(min, value));
+      }
+
+      function resetReticleMetrics(session) {
+        if (!session) return;
+        session.reticleMetrics = { history: [], peak: 0 };
+      }
+
+      function createDefaultReticleRegion() {
+        if (!video.videoWidth || !video.videoHeight) return null;
+        const geometry = previewGeometry();
+        const minDim = Math.min(video.videoWidth, video.videoHeight);
+        const radius = geometry.scale > 0
+          ? clamp(DEFAULT_RETICLE_SCREEN_RADIUS / geometry.scale, Math.min(MIN_RETICLE_SCREEN_RADIUS / geometry.scale, minDim * 0.45), minDim * 0.35)
+          : minDim * 0.2;
+        return {
+          x: video.videoWidth / 2,
+          y: video.videoHeight / 2,
+          radius,
+        };
+      }
+
+      function isDialSupported(session, key) {
+        if (!session) return false;
+        const range = session.caps?.[key];
+        const [, modeKey, modes] = HUD_RANGES[key] ?? [];
+        if (!hasRange(range)) return false;
+        if (modeKey && Array.isArray(session.caps?.[modeKey]) && !modes.some((m) => session.caps[modeKey].includes(m))) {
+          return false;
+        }
+        return true;
+      }
+
+      function getAutoMode(caps, modeKey) {
+        const modes = caps?.[modeKey];
+        if (!Array.isArray(modes)) return null;
+        if (modes.includes("continuous")) return "continuous";
+        if (modes.includes("single-shot")) return "single-shot";
+        return modes.find((m) => m !== "manual") ?? null;
+      }
+
+      function useLogScale(key, range) {
+        return key === "exposureTime" && range.min > 0 && range.max / range.min >= 10;
+      }
+
+      function valueToNorm(key, value, range) {
+        if (!hasRange(range) || !Number.isFinite(value)) return 0.5;
+        const clamped = clamp(value, range.min, range.max);
+        if (useLogScale(key, range)) {
+          return clamp(Math.log(clamped / range.min) / Math.log(range.max / range.min), 0, 1);
+        }
+        return clamp((clamped - range.min) / (range.max - range.min), 0, 1);
+      }
+
+      function snapToRange(value, range) {
+        let v = clamp(value, range.min, range.max);
+        if (range.step > 0) {
+          const steps = Math.round((v - range.min) / range.step);
+          v = range.min + steps * range.step;
+          const decimals = Math.min(6, Math.max(0, Math.ceil(-Math.log10(range.step)) + 1));
+          v = Number(v.toFixed(decimals));
+        }
+        return clamp(v, range.min, range.max);
+      }
+
+      function normToValue(key, norm, range) {
+        const t = clamp(norm, 0, 1);
+        const raw = useLogScale(key, range)
+          ? range.min * Math.pow(range.max / range.min, t)
+          : range.min + t * (range.max - range.min);
+        return snapToRange(raw, range);
+      }
+
+      function stepDialValue(key, currentValue, deltaNorm, range) {
+        const currentNorm = valueToNorm(key, currentValue, range);
+        let next = normToValue(key, currentNorm + deltaNorm, range);
+        if (deltaNorm !== 0 && range.step > 0 && Math.abs(next - currentValue) < range.step * 0.5) {
+          const dir = deltaNorm > 0 ? 1 : -1;
+          next = snapToRange(currentValue + dir * range.step, range);
+        }
+        return next;
+      }
+
+      function formatDialValue(key, value, range) {
+        if (!Number.isFinite(value)) return "—";
+        if (key === "exposureTime") {
+          const ms = value / 10;
+          if (ms >= 1000) return `${Number((ms / 1000).toFixed(2))}s`;
+          if (ms >= 100) return `${Math.round(ms)}ms`;
+          if (ms >= 10) return `${Number(ms.toFixed(1))}ms`;
+          return `${Number(ms.toFixed(2))}ms`;
+        }
+        const step = range?.step > 0 ? range.step : 0;
+        if (step >= 1) return String(Math.round(value));
+        if (step > 0) {
+          const decimals = Math.min(3, Math.max(0, Math.ceil(-Math.log10(step))));
+          return String(Number(value.toFixed(decimals)));
+        }
+        return String(Number(value.toFixed(2)));
+      }
+
+      function polarToXY(r, deg) {
+        const rad = (deg * Math.PI) / 180;
+        return { x: r * Math.cos(rad), y: r * Math.sin(rad) };
+      }
+
+      function describeArc(r, deg1, deg2, sweep) {
+        const p1 = polarToXY(r, deg1);
+        const p2 = polarToXY(r, deg2);
+        return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r.toFixed(2)} ${r.toFixed(2)} 0 0 ${sweep} ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+      }
+
+      function dialArcGeometry(side, norm) {
+        if (side === "left") {
+          const startDeg = 180 - DIAL_ARC_HALF_DEG;
+          const endDeg = 180 + DIAL_ARC_HALF_DEG;
+          return { startDeg, endDeg, sweep: 1, deg: startDeg + norm * (2 * DIAL_ARC_HALF_DEG) };
+        }
+        const startDeg = DIAL_ARC_HALF_DEG;
+        const endDeg = -DIAL_ARC_HALF_DEG;
+        return { startDeg, endDeg, sweep: 0, deg: startDeg - norm * (2 * DIAL_ARC_HALF_DEG) };
+      }
+
+      function normFromClientY(clientY, centerY, arcR) {
+        const sinMax = Math.sin((DIAL_ARC_HALF_DEG * Math.PI) / 180);
+        const sinVal = clamp((centerY - clientY) / Math.max(1, arcR), -sinMax, sinMax);
+        const degFromMid = (Math.asin(sinVal) * 180) / Math.PI;
+        return clamp((degFromMid + DIAL_ARC_HALF_DEG) / (2 * DIAL_ARC_HALF_DEG), 0, 1);
+      }
+
+      function getDialCurrentValue(session, key, settings = null) {
+        if (session.dialDraft[key] !== undefined) return session.dialDraft[key];
+        const s = settings ?? session.track.getSettings();
+        const range = session.caps?.[key];
+        const val = s[key] ?? session.values[key];
+        if (Number.isFinite(val)) return val;
+        return hasRange(range) ? (range.min + range.max) / 2 : NaN;
+      }
+
+      function setDialValue(session, key, value) {
+        if (!isDialSupported(session, key)) return;
+        const range = session.caps[key];
+        const snapped = snapToRange(value, range);
+        const [, modeKey] = HUD_RANGES[key];
+        session.dialDraft[key] = snapped;
+        if (modeKey && session.caps[modeKey]?.includes("manual")) {
+          session.dialModeDraft[modeKey] = "manual";
+        }
+        session.dialPending[key] = snapped;
+        syncReticleDials(session);
+        flushDialControls(session);
+      }
+
+      function flushDialControls(session) {
+        if (session.dialFlushing) return;
+        session.dialFlushing = true;
+        queueCameraControl(session, async () => {
+          try {
+            while (session === controlSession && session.track.readyState === "live" && Object.keys(session.dialPending).length) {
+              const batch = { ...session.dialPending };
+              session.dialPending = {};
+
+              const values = { ...session.values };
+              const modeSwitches = {};
+              for (const [key, val] of Object.entries(batch)) {
+                const [, requiredMode] = HUD_RANGES[key] ?? [];
+                if (requiredMode && session.caps[requiredMode]?.includes("manual")) {
+                  const currentMode = session.track.getSettings()[requiredMode] ?? values[requiredMode] ?? session.modes[requiredMode];
+                  if (currentMode !== "manual") modeSwitches[requiredMode] = "manual";
+                  values[requiredMode] = "manual";
+                  for (const [rangeKey, [, mKey, allowed]] of Object.entries(CAMERA_RANGES)) {
+                    if (mKey === requiredMode && !allowed.includes("manual")) delete values[rangeKey];
+                  }
+                }
+                values[key] = val;
+              }
+
+              try {
+                await session.track.applyConstraints({ advanced: [values] });
+                if (session !== controlSession) return;
+                session.values = values;
+                controlStatus.textContent = "";
+              } catch (error) {
+                // Some drivers require switching mode to manual before applying the numeric value.
+                if (Object.keys(modeSwitches).length) {
+                  try {
+                    await session.track.applyConstraints({ advanced: [{ ...session.values, ...modeSwitches }] });
+                    await session.track.applyConstraints({ advanced: [values] });
+                    if (session !== controlSession) return;
+                    session.values = values;
+                    controlStatus.textContent = "";
+                    continue;
+                  } catch (retryError) {
+                    console.warn(retryError);
+                  }
+                }
+                if (session === controlSession) {
+                  const labels = Object.keys(batch).map((k) => HUD_RANGES[k]?.[0] ?? k).join(", ");
+                  controlStatus.textContent = `${labels} could not be applied.`;
+                }
+                console.warn(error);
+              }
+            }
+          } finally {
+            session.dialFlushing = false;
+            for (const key of Object.keys(session.dialDraft)) {
+              if (dialDrag?.key !== key && !(key in session.dialPending)) {
+                delete session.dialDraft[key];
+                const [, modeKey] = HUD_RANGES[key] ?? [];
+                if (modeKey) delete session.dialModeDraft[modeKey];
+              }
+            }
+          }
+        });
+      }
+
+      function renderDialArcStatic(cfg, arcR) {
+        const { startDeg, endDeg, sweep } = dialArcGeometry(cfg.side, 0);
+        const fullArc = describeArc(arcR, startDeg, endDeg, sweep);
+        cfg.group.querySelector(".dial-hit").setAttribute("d", fullArc);
+        cfg.group.querySelector(".dial-track-bg").setAttribute("d", fullArc);
+        cfg.group.querySelector(".dial-track").setAttribute("d", fullArc);
+
+        const ticksGroup = cfg.group.querySelector(".dial-ticks");
+        ticksGroup.replaceChildren();
+        const tickCount = 8;
+        for (let i = 0; i <= tickCount; i++) {
+          const t = i / tickCount;
+          const isMajor = i % 2 === 0;
+          const { deg } = dialArcGeometry(cfg.side, t);
+          const p1 = polarToXY(arcR - (isMajor ? 6.5 : 4.5), deg);
+          const p2 = polarToXY(arcR + (isMajor ? 6.5 : 4.5), deg);
+          const line = document.createElementNS(SVG_NS, "line");
+          if (isMajor) line.setAttribute("class", "major");
+          line.setAttribute("x1", p1.x.toFixed(2));
+          line.setAttribute("y1", p1.y.toFixed(2));
+          line.setAttribute("x2", p2.x.toFixed(2));
+          line.setAttribute("y2", p2.y.toFixed(2));
+          ticksGroup.append(line);
+        }
+      }
+
+      function syncReticleDials(session, settingsOverride = null) {
+        if (!session) return;
+        const settings = settingsOverride ?? session.track.getSettings();
+        const arcR = reticleLayout.arcR;
+        const needStatic = Math.abs(arcR - lastRenderedArcR) > 0.25;
+
+        for (const cfg of Object.values(DIAL_CONFIGS)) {
+          if (needStatic) renderDialArcStatic(cfg, arcR);
+          const supported = isDialSupported(session, cfg.key);
+          const range = session.caps?.[cfg.key];
+          const modeCaps = session.caps?.[cfg.modeKey];
+          const autoMode = getAutoMode(session.caps, cfg.modeKey);
+          const rawMode = session.dialModeDraft[cfg.modeKey] ?? settings[cfg.modeKey] ?? session.values[cfg.modeKey] ?? session.modes[cfg.modeKey];
+          const isManual = !Array.isArray(modeCaps) || rawMode === "manual";
+          const canToggleMode = supported && Array.isArray(modeCaps) && modeCaps.includes("manual") && Boolean(autoMode);
+
+          cfg.group.dataset.disabled = String(!supported);
+          cfg.panel.dataset.disabled = String(!supported);
+          cfg.group.setAttribute("aria-disabled", String(!supported));
+          cfg.group.tabIndex = supported ? 0 : -1;
+
+          const fillPath = cfg.group.querySelector(".dial-fill");
+          const baselineLine = cfg.group.querySelector(".dial-baseline");
+          const thumb = cfg.group.querySelector(".dial-thumb");
+
+          if (!supported) {
+            cfg.group.dataset.mode = "disabled";
+            cfg.valEl.textContent = "N/A";
+            cfg.modeBtn.textContent = cfg.autoTag;
+            cfg.modeBtn.dataset.manual = "false";
+            cfg.modeBtn.disabled = true;
+            cfg.readout.title = `${cfg.label} is not supported by this camera`;
+            fillPath.setAttribute("d", "");
+            continue;
+          }
+
+          const val = getDialCurrentValue(session, cfg.key, settings);
+          const norm = valueToNorm(cfg.key, val, range);
+          const { startDeg, sweep, deg } = dialArcGeometry(cfg.side, norm);
+          const thumbPt = polarToXY(arcR, deg);
+
+          cfg.group.dataset.mode = isManual ? "manual" : "auto";
+          fillPath.setAttribute("d", norm > 0.002 ? describeArc(arcR, startDeg, deg, sweep) : "");
+          thumb.setAttribute("cx", thumbPt.x.toFixed(2));
+          thumb.setAttribute("cy", thumbPt.y.toFixed(2));
+          thumb.setAttribute("r", dialDrag?.key === cfg.key ? "7" : "5.5");
+
+          const baseline = session.baseline[cfg.key];
+          if (Number.isFinite(baseline)) {
+            const baseNorm = valueToNorm(cfg.key, baseline, range);
+            const baseDeg = dialArcGeometry(cfg.side, baseNorm).deg;
+            const b1 = polarToXY(arcR - 9, baseDeg);
+            const b2 = polarToXY(arcR + 9, baseDeg);
+            baselineLine.style.display = "";
+            baselineLine.setAttribute("x1", b1.x.toFixed(2));
+            baselineLine.setAttribute("y1", b1.y.toFixed(2));
+            baselineLine.setAttribute("x2", b2.x.toFixed(2));
+            baselineLine.setAttribute("y2", b2.y.toFixed(2));
+          } else {
+            baselineLine.style.display = "none";
+          }
+
+          const formatted = formatDialValue(cfg.key, val, range);
+          cfg.valEl.textContent = formatted;
+          cfg.modeBtn.textContent = isManual ? cfg.manualTag : cfg.autoTag;
+          cfg.modeBtn.dataset.manual = String(isManual);
+          cfg.modeBtn.disabled = !canToggleMode;
+          cfg.modeBtn.title = canToggleMode
+            ? `Switch ${cfg.label.toLowerCase()} to ${isManual ? "Auto" : "Manual"}`
+            : `${cfg.label} mode: ${isManual ? "Manual" : "Auto"}`;
+          cfg.readout.title = `Drag or scroll to adjust ${cfg.label.toLowerCase()} · Double-click to reset`;
+
+          cfg.group.setAttribute("aria-valuemin", String(range.min));
+          cfg.group.setAttribute("aria-valuemax", String(range.max));
+          cfg.group.setAttribute("aria-valuenow", String(val));
+          cfg.group.setAttribute("aria-valuetext", `${formatted} (${isManual ? "Manual" : "Auto"})`);
+        }
+
+        if (needStatic) lastRenderedArcR = arcR;
       }
 
       function previewGeometry() {
@@ -831,13 +1665,139 @@
         };
       }
 
-      function measureFocus(region) {
+      function formatSharpness(score) {
+        if (!Number.isFinite(score)) return "—";
+        if (score >= 100) return String(Math.round(score));
+        return score.toFixed(1);
+      }
+
+      function drawSharpnessGraph(history, peak, isPeak) {
+        const w = sharpnessCanvas.width;
+        const h = sharpnessCanvas.height;
+        sharpnessCtx.clearRect(0, 0, w, h);
+
+        // Subtle horizontal mid gridline
+        sharpnessCtx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+        sharpnessCtx.lineWidth = 1;
+        sharpnessCtx.beginPath();
+        sharpnessCtx.moveTo(0, Math.round(h / 2) + 0.5);
+        sharpnessCtx.lineTo(w, Math.round(h / 2) + 0.5);
+        sharpnessCtx.stroke();
+
+        if (!history.length) return;
+        const pad = 4;
+        const scaleMax = Math.max(peak, 1) * 1.08;
+        const peakY = clamp(h - (peak / scaleMax) * (h - pad * 2) - pad, pad, h - pad);
+
+        // Peak reference line
+        sharpnessCtx.save();
+        sharpnessCtx.setLineDash([4, 4]);
+        sharpnessCtx.strokeStyle = isPeak ? "rgba(74, 222, 128, 0.75)" : "rgba(255, 255, 255, 0.35)";
+        sharpnessCtx.lineWidth = 1.5;
+        sharpnessCtx.beginPath();
+        sharpnessCtx.moveTo(0, peakY);
+        sharpnessCtx.lineTo(w, peakY);
+        sharpnessCtx.stroke();
+        sharpnessCtx.restore();
+
+        const maxPoints = 48;
+        const stepX = w / (maxPoints - 1);
+        const startX = w - (history.length - 1) * stepX;
+
+        // Area fill under sparkline
+        sharpnessCtx.beginPath();
+        for (let i = 0; i < history.length; i++) {
+          const px = startX + i * stepX;
+          const py = clamp(h - (history[i] / scaleMax) * (h - pad * 2) - pad, pad, h - pad);
+          if (i === 0) sharpnessCtx.moveTo(px, py);
+          else sharpnessCtx.lineTo(px, py);
+        }
+        sharpnessCtx.lineTo(w, h);
+        sharpnessCtx.lineTo(startX, h);
+        sharpnessCtx.closePath();
+        sharpnessCtx.fillStyle = isPeak ? "rgba(74, 222, 128, 0.22)" : "rgba(255, 255, 255, 0.16)";
+        sharpnessCtx.fill();
+
+        // Sparkline stroke
+        sharpnessCtx.beginPath();
+        let lastY = h - pad;
+        for (let i = 0; i < history.length; i++) {
+          const px = startX + i * stepX;
+          const py = clamp(h - (history[i] / scaleMax) * (h - pad * 2) - pad, pad, h - pad);
+          lastY = py;
+          if (i === 0) sharpnessCtx.moveTo(px, py);
+          else sharpnessCtx.lineTo(px, py);
+        }
+        sharpnessCtx.strokeStyle = isPeak ? "#4ade80" : "#ffffff";
+        sharpnessCtx.lineWidth = 2.5;
+        sharpnessCtx.lineJoin = "round";
+        sharpnessCtx.stroke();
+
+        // Latest sample dot
+        sharpnessCtx.fillStyle = isPeak ? "#4ade80" : "#ffffff";
+        sharpnessCtx.beginPath();
+        sharpnessCtx.arc(w - 3.5, lastY, 3.5, 0, Math.PI * 2);
+        sharpnessCtx.fill();
+      }
+
+      function drawExposureHistogram(bins, meanLuma, shadowClipPct, highlightClipPct) {
+        const w = histogramCanvas.width;
+        const h = histogramCanvas.height;
+        histogramCtx.clearRect(0, 0, w, h);
+
+        // Exposure zone vertical guides (25%, 50%, 75%)
+        histogramCtx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+        histogramCtx.lineWidth = 1;
+        for (const frac of [0.25, 0.5, 0.75]) {
+          const gx = Math.round(w * frac) + 0.5;
+          histogramCtx.beginPath();
+          histogramCtx.moveTo(gx, 0);
+          histogramCtx.lineTo(gx, h);
+          histogramCtx.stroke();
+        }
+
+        // Normalize to interior peak so edge clipping spikes don't flatten midtones
+        let maxInterior = 0;
+        let maxAll = 0;
+        for (let i = 0; i < bins.length; i++) {
+          if (bins[i] > maxAll) maxAll = bins[i];
+          if (i > 0 && i < bins.length - 1 && bins[i] > maxInterior) maxInterior = bins[i];
+        }
+        const scaleMax = maxInterior >= maxAll * 0.05 && maxInterior > 0 ? maxInterior : Math.max(1, maxAll);
+
+        const barW = w / bins.length;
+        for (let i = 0; i < bins.length; i++) {
+          const norm = Math.min(1, bins[i] / scaleMax);
+          const barH = norm * (h - 4);
+          if (barH <= 0.5) continue;
+          if (i === 0 && shadowClipPct >= 2) {
+            histogramCtx.fillStyle = "#60a5fa";
+          } else if (i === bins.length - 1 && highlightClipPct >= 2) {
+            histogramCtx.fillStyle = "#ff4444";
+          } else {
+            histogramCtx.fillStyle = "rgba(255, 255, 255, 0.85)";
+          }
+          histogramCtx.fillRect(i * barW, h - barH, Math.max(1.5, barW - 0.8), barH);
+        }
+
+        // Mean luminance marker tick at top
+        const meanX = clamp((meanLuma / 255) * w, 2, w - 2);
+        histogramCtx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+        histogramCtx.lineWidth = 2;
+        histogramCtx.beginPath();
+        histogramCtx.moveTo(meanX, 0);
+        histogramCtx.lineTo(meanX, 11);
+        histogramCtx.stroke();
+      }
+
+      function measureReticle(session, region) {
         if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
         const { x, y, radius } = region;
         const left = Math.max(0, Math.floor(x - radius));
         const top = Math.max(0, Math.floor(y - radius));
         const width = Math.min(video.videoWidth, Math.ceil(x + radius)) - left;
         const height = Math.min(video.videoHeight, Math.ceil(y + radius)) - top;
+        if (width < 1 || height < 1) return;
         const scale = Math.min(1, 128 / Math.max(width, height));
         const columns = Math.max(1, Math.round(width * scale));
         const rows = Math.max(1, Math.round(height * scale));
@@ -851,73 +1811,180 @@
           luma[i] = 0.2126 * data[pixel] + 0.7152 * data[pixel + 1] + 0.0722 * data[pixel + 2];
         }
 
-        // Laplacian variance measures local detail. Keep all five samples inside the circle.
         const stepX = width / columns;
         const stepY = height / rows;
+        const radiusSq = radius * radius;
         const innerRadius = Math.max(0, radius - Math.max(stepX, stepY));
-        let sum = 0;
-        let squares = 0;
-        let count = 0;
-        for (let row = 1; row < rows - 1; row++) {
+        const innerRadiusSq = innerRadius * innerRadius;
+
+        const bins = new Uint32Array(64);
+        let lumaSum = 0;
+        let pixelCount = 0;
+        let shadowClip = 0;
+        let highlightClip = 0;
+
+        let lapSum = 0;
+        let lapSquares = 0;
+        let lapCount = 0;
+
+        for (let row = 0; row < rows; row++) {
           const dy = top + (row + 0.5) * stepY - y;
-          for (let column = 1; column < columns - 1; column++) {
+          const dySq = dy * dy;
+          const interiorRow = row >= 1 && row < rows - 1;
+          for (let column = 0; column < columns; column++) {
             const dx = left + (column + 0.5) * stepX - x;
-            if (dx * dx + dy * dy > innerRadius * innerRadius) continue;
+            const distSq = dx * dx + dySq;
+            if (distSq > radiusSq) continue;
+
             const i = row * columns + column;
-            const edge = luma[i - columns] + luma[i + columns] + luma[i - 1] + luma[i + 1] - 4 * luma[i];
-            sum += edge;
-            squares += edge * edge;
-            count++;
+            const l = luma[i];
+            const p = i * 4;
+            const bin = Math.min(63, l >> 2);
+            bins[bin]++;
+            lumaSum += l;
+            pixelCount++;
+            if (l <= 2 || (data[p] === 0 && data[p + 1] === 0 && data[p + 2] === 0)) shadowClip++;
+            if (l >= 253 || data[p] >= 254 || data[p + 1] >= 254 || data[p + 2] >= 254) highlightClip++;
+
+            if (interiorRow && column >= 1 && column < columns - 1 && distSq <= innerRadiusSq) {
+              const edge = luma[i - columns] + luma[i + columns] + luma[i - 1] + luma[i + 1] - 4 * l;
+              lapSum += edge;
+              lapSquares += edge * edge;
+              lapCount++;
+            }
           }
         }
-        const score = count ? Math.max(0, squares / count - (sum / count) ** 2).toFixed(1) : "—";
-        focusScore.value = `Sharpness ${score}`;
+
+        // Update Sharpness visualization
+        const metrics = session.reticleMetrics;
+        const score = lapCount ? Math.max(0, lapSquares / lapCount - (lapSum / lapCount) ** 2) : null;
+        if (score !== null) {
+          metrics.history.push(score);
+          if (metrics.history.length > 48) metrics.history.shift();
+          if (score > metrics.peak) metrics.peak = score;
+        }
+        const ratio = metrics.peak > 0 && score !== null ? clamp(score / metrics.peak, 0, 1) : 0;
+        const isPeak = metrics.peak > 2 && ratio >= 0.92;
+        sharpnessValue.textContent = formatSharpness(score);
+        sharpnessValue.classList.toggle("at-peak", isPeak);
+        sharpnessPeak.textContent = `PK ${formatSharpness(metrics.peak > 0 ? metrics.peak : null)}`;
+        sharpnessBarFill.style.width = `${(ratio * 100).toFixed(1)}%`;
+        sharpnessBarFill.classList.toggle("at-peak", isPeak);
+        drawSharpnessGraph(metrics.history, metrics.peak, isPeak);
+
+        // Update Exposure Histogram visualization
+        const meanLuma = pixelCount ? lumaSum / pixelCount : 0;
+        const shadowClipPct = pixelCount ? (shadowClip / pixelCount) * 100 : 0;
+        const highlightClipPct = pixelCount ? (highlightClip / pixelCount) * 100 : 0;
+        histMean.textContent = pixelCount ? `${Math.round((meanLuma / 255) * 100)}%` : "—";
+        histClipLow.hidden = shadowClipPct < 2;
+        histClipHigh.hidden = highlightClipPct < 2;
+        drawExposureHistogram(bins, meanLuma, shadowClipPct, highlightClipPct);
+
+        // Refresh live Auto dial readings when not actively dragging or flushing
+        if (!dialDrag && !session.dialFlushing && !Object.keys(session.dialPending).length) {
+          syncReticleDials(session);
+        }
       }
 
       function updateFocusAssist() {
         const session = controlSession;
-        const mode = session?.track.getSettings().focusMode ?? session?.values.focusMode ?? session?.modes.focusMode;
-        const active = Boolean(session && !session.metering && mode === "manual" && video.videoWidth);
+        const active = Boolean(session && video.videoWidth);
         viewport.toggleAttribute("data-focus-assist", active);
         viewport.toggleAttribute("tabindex", active);
         if (active) viewport.tabIndex = 0;
+
+        const geometry = active ? previewGeometry() : null;
+        if (active && session.reticlePendingDefault && !session.focusRegion && geometry.scale > 0) {
+          session.focusRegion = createDefaultReticleRegion();
+          session.reticlePendingDefault = false;
+        }
+
         const region = active ? session.focusRegion : null;
-        focusHint.hidden = !active || Boolean(region);
-        for (const element of [focusCircle, focusScore, focusMove, focusResize, focusDelete]) element.hidden = !region;
+        viewport.toggleAttribute("data-reticle-open", Boolean(region));
+        focusHint.hidden = !active || Boolean(region) || Boolean(session?.reticlePendingDefault);
+        reticle.hidden = !region;
+
         if (!region) {
           focusDrag = null;
+          if (dialDrag) {
+            dialDrag.cfg.group.dataset.active = "false";
+            dialDrag.cfg.panel.dataset.active = "false";
+            dialDrag = null;
+          }
           clearInterval(focusTimer);
           focusTimer = null;
           return;
         }
 
-        const geometry = previewGeometry();
         if (!geometry.scale) return;
         const center = sourceToPreview(region, geometry);
         const bounds = viewport.getBoundingClientRect();
         const x = center.x - bounds.left;
         const y = center.y - bounds.top;
-        const radius = region.radius * geometry.scale;
-        focusCircle.style.left = `${x - radius}px`;
-        focusCircle.style.top = `${y - radius}px`;
-        focusCircle.style.width = focusCircle.style.height = `${radius * 2}px`;
+        const circleRadius = region.radius * geometry.scale;
+        const hudRadius = Math.max(MIN_RETICLE_SCREEN_RADIUS, circleRadius);
+        const arcR = hudRadius + 20;
+        reticleLayout = { centerX: center.x, centerY: center.y, x, y, radius: circleRadius, arcR };
 
-        const inset = 22;
-        const resizeOnRight = x + radius + inset <= bounds.width || x < bounds.width / 2;
-        const deleteAbove = y - radius >= inset || y > bounds.height / 2;
-        const handleX = x + radius * (resizeOnRight ? 1 : -1);
-        const handleY = y + radius * (deleteAbove ? -1 : 1);
-        for (const [handle, left, top] of [[focusMove, x, y], [focusResize, handleX, y], [focusDelete, x, handleY]]) {
-          handle.style.left = `${clamp(left, inset, Math.max(inset, bounds.width - inset))}px`;
-          handle.style.top = `${clamp(top, inset, Math.max(inset, bounds.height - inset))}px`;
-        }
+        reticle.style.left = `${x}px`;
+        reticle.style.top = `${y}px`;
+
+        focusCircle.style.left = `${-circleRadius}px`;
+        focusCircle.style.top = `${-circleRadius}px`;
+        focusCircle.style.width = focusCircle.style.height = `${circleRadius * 2}px`;
+
+        const svgSize = (arcR + 28) * 2;
+        reticleSvg.style.left = `${-svgSize / 2}px`;
+        reticleSvg.style.top = `${-svgSize / 2}px`;
+        reticleSvg.style.width = reticleSvg.style.height = `${svgSize}px`;
+        reticleSvg.setAttribute("viewBox", `${-svgSize / 2} ${-svgSize / 2} ${svgSize} ${svgSize}`);
+
+        // Position top Sharpness HUD card (clamped inside viewport)
+        const cardHalfW = 74;
+        const sharpX = clamp(x, cardHalfW + 6, Math.max(cardHalfW + 6, bounds.width - cardHalfW - 6)) - x;
+        const sharpY = clamp(y - (hudRadius + 12), 68, Math.max(68, bounds.height - 8)) - y;
+        reticleSharpness.style.left = `${sharpX}px`;
+        reticleSharpness.style.top = `${sharpY}px`;
+
+        // Position bottom Histogram HUD card (clamped inside viewport)
+        const histX = clamp(x, cardHalfW + 6, Math.max(cardHalfW + 6, bounds.width - cardHalfW - 6)) - x;
+        const histY = clamp(y + (hudRadius + 12), 8, Math.max(8, bounds.height - 68)) - y;
+        reticleHistogram.style.left = `${histX}px`;
+        reticleHistogram.style.top = `${histY}px`;
+
+        // Position left Focus & right Exposure dial readout panels (clamped inside viewport)
+        const leftPanelX = Math.max(100 - x, -(arcR + 14));
+        const rightPanelX = Math.min(bounds.width - 100 - x, arcR + 14);
+        const panelY = clamp(y, 26, Math.max(26, bounds.height - 26)) - y;
+        DIAL_CONFIGS.focusDistance.panel.style.left = `${leftPanelX}px`;
+        DIAL_CONFIGS.focusDistance.panel.style.top = `${panelY}px`;
+        DIAL_CONFIGS.exposureTime.panel.style.left = `${rightPanelX}px`;
+        DIAL_CONFIGS.exposureTime.panel.style.top = `${panelY}px`;
+
+        // Position compact utility handles cleanly outside arcs and HUD cards
+        const handleX = Math.max(86, arcR * 0.78);
+        const handleY = hudRadius + 24;
+        const inset = 16;
+        const placeHandle = (el, localX, localY) => {
+          const cx = clamp(x + localX, inset, Math.max(inset, bounds.width - inset)) - x;
+          const cy = clamp(y + localY, inset, Math.max(inset, bounds.height - inset)) - y;
+          el.style.left = `${cx}px`;
+          el.style.top = `${cy}px`;
+        };
+        placeHandle(focusMove, -handleX, -handleY);
+        placeHandle(focusDelete, handleX, -handleY);
+        placeHandle(focusResize, handleX, handleY);
+
+        syncReticleDials(session);
 
         if (focusTimer === null) {
-          focusScore.value = "Sharpness …";
-          measureFocus(region);
+          measureReticle(session, region);
           focusTimer = setInterval(() => {
-            if (!document.hidden && session.focusRegion) measureFocus(session.focusRegion);
-          }, 125);
+            if (!document.hidden && controlSession === session && session.focusRegion) {
+              measureReticle(session, session.focusRegion);
+            }
+          }, 100);
         }
       }
 
@@ -928,28 +1995,201 @@
         region.x = clamp(visible.x, 0, video.videoWidth);
         region.y = clamp(visible.y, 0, video.videoHeight);
         const maxRadius = Math.hypot(video.videoWidth, video.videoHeight) / 2;
-        region.radius = clamp(region.radius, Math.min(44 / geometry.scale, maxRadius), maxRadius);
+        region.radius = clamp(region.radius, Math.min(MIN_RETICLE_SCREEN_RADIUS / geometry.scale, maxRadius), maxRadius);
       }
 
+      // Wire up Focus & Exposure HUD dials (click-drag, hover+wheel, double-click reset, keyboard, mode toggle)
+      for (const cfg of Object.values(DIAL_CONFIGS)) {
+        const handleDialWheel = (event) => {
+          const session = controlSession;
+          if (!isDialSupported(session, cfg.key)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          let dy = event.deltaY;
+          if (event.deltaMode === 1) dy *= 16;
+          else if (event.deltaMode === 2) dy *= 100;
+          if (!dy) return;
+          const range = session.caps[cfg.key];
+          const current = getDialCurrentValue(session, cfg.key);
+          const notches = clamp(-dy / 100, -3, 3);
+          const sensitivity = event.shiftKey ? 0.008 : 0.03;
+          const next = stepDialValue(cfg.key, current, notches * sensitivity, range);
+          setDialValue(session, cfg.key, next);
+        };
+
+        const startDialDrag = (event, isArc) => {
+          const session = controlSession;
+          if (!event.isPrimary || event.button !== 0 || !isDialSupported(session, cfg.key)) return;
+          event.preventDefault();
+          event.stopPropagation();
+
+          const range = session.caps[cfg.key];
+          const currentVal = getDialCurrentValue(session, cfg.key);
+          const currentNorm = valueToNorm(cfg.key, currentVal, range);
+          const captureEl = event.currentTarget;
+          captureEl.setPointerCapture(event.pointerId);
+
+          let mode = "relative";
+          if (isArc) {
+            const { deg } = dialArcGeometry(cfg.side, currentNorm);
+            const thumbPt = polarToXY(reticleLayout.arcR, deg);
+            const thumbClientX = reticleLayout.centerX + thumbPt.x;
+            const thumbClientY = reticleLayout.centerY + thumbPt.y;
+            const distToThumb = Math.hypot(event.clientX - thumbClientX, event.clientY - thumbClientY);
+            if (distToThumb > 16) {
+              mode = "arc";
+              const clickedNorm = normFromClientY(event.clientY, reticleLayout.centerY, reticleLayout.arcR);
+              setDialValue(session, cfg.key, normToValue(cfg.key, clickedNorm, range));
+            }
+          }
+
+          dialDrag = {
+            id: event.pointerId,
+            key: cfg.key,
+            cfg,
+            mode,
+            startY: event.clientY,
+            startNorm: valueToNorm(cfg.key, getDialCurrentValue(session, cfg.key), range),
+            dragSpan: Math.max(120, reticleLayout.arcR * 1.55),
+          };
+          cfg.group.dataset.active = "true";
+          cfg.panel.dataset.active = "true";
+          syncReticleDials(session);
+        };
+
+        const moveDialDrag = (event) => {
+          if (dialDrag?.id !== event.pointerId || dialDrag.key !== cfg.key) return;
+          const session = controlSession;
+          if (!isDialSupported(session, cfg.key)) return;
+          const range = session.caps[cfg.key];
+          let nextNorm;
+          if (dialDrag.mode === "arc") {
+            nextNorm = normFromClientY(event.clientY, reticleLayout.centerY, reticleLayout.arcR);
+          } else {
+            const speed = event.shiftKey ? 0.25 : 1;
+            nextNorm = clamp(dialDrag.startNorm + ((dialDrag.startY - event.clientY) / dialDrag.dragSpan) * speed, 0, 1);
+          }
+          setDialValue(session, cfg.key, normToValue(cfg.key, nextNorm, range));
+        };
+
+        const endDialDrag = (event) => {
+          if (dialDrag?.id !== event.pointerId || dialDrag.key !== cfg.key) return;
+          cfg.group.dataset.active = "false";
+          cfg.panel.dataset.active = "false";
+          dialDrag = null;
+          if (controlSession && !controlSession.dialFlushing && !Object.keys(controlSession.dialPending).length) {
+            delete controlSession.dialDraft[cfg.key];
+            delete controlSession.dialModeDraft[cfg.modeKey];
+            syncTrackControls(controlSession);
+          } else if (controlSession) {
+            syncReticleDials(controlSession);
+          }
+        };
+
+        const resetDialToBaseline = (event) => {
+          const session = controlSession;
+          if (!isDialSupported(session, cfg.key)) return;
+          const baseline = session.baseline[cfg.key];
+          if (!Number.isFinite(baseline)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setDialValue(session, cfg.key, baseline);
+        };
+
+        cfg.group.addEventListener("wheel", handleDialWheel, { passive: false });
+        cfg.panel.addEventListener("wheel", handleDialWheel, { passive: false });
+
+        cfg.group.addEventListener("pointerdown", (e) => startDialDrag(e, true));
+        cfg.group.addEventListener("pointermove", moveDialDrag);
+        cfg.group.addEventListener("pointerup", endDialDrag);
+        cfg.group.addEventListener("pointercancel", endDialDrag);
+        cfg.group.addEventListener("lostpointercapture", endDialDrag);
+        cfg.group.addEventListener("dblclick", resetDialToBaseline);
+
+        cfg.readout.addEventListener("pointerdown", (e) => startDialDrag(e, false));
+        cfg.readout.addEventListener("pointermove", moveDialDrag);
+        cfg.readout.addEventListener("pointerup", endDialDrag);
+        cfg.readout.addEventListener("pointercancel", endDialDrag);
+        cfg.readout.addEventListener("lostpointercapture", endDialDrag);
+        cfg.readout.addEventListener("dblclick", resetDialToBaseline);
+
+        cfg.group.addEventListener("keydown", (event) => {
+          const session = controlSession;
+          if (!isDialSupported(session, cfg.key)) return;
+          const range = session.caps[cfg.key];
+          const current = getDialCurrentValue(session, cfg.key);
+          const step = event.shiftKey ? 0.008 : 0.025;
+          let next = null;
+          if (event.key === "ArrowUp" || event.key === "ArrowRight") next = stepDialValue(cfg.key, current, step, range);
+          else if (event.key === "ArrowDown" || event.key === "ArrowLeft") next = stepDialValue(cfg.key, current, -step, range);
+          else if (event.key === "PageUp") next = stepDialValue(cfg.key, current, 0.1, range);
+          else if (event.key === "PageDown") next = stepDialValue(cfg.key, current, -0.1, range);
+          else if (event.key === "Home") next = range.min;
+          else if (event.key === "End") next = range.max;
+          if (next === null) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setDialValue(session, cfg.key, next);
+        });
+
+        cfg.modeBtn.addEventListener("pointerdown", (event) => event.stopPropagation());
+        cfg.modeBtn.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const session = controlSession;
+          if (!isDialSupported(session, cfg.key)) return;
+          const autoMode = getAutoMode(session.caps, cfg.modeKey);
+          if (!autoMode || !session.caps[cfg.modeKey]?.includes("manual")) return;
+          const currentMode = session.track.getSettings()[cfg.modeKey] ?? session.values[cfg.modeKey] ?? session.modes[cfg.modeKey];
+          const targetMode = currentMode === "manual" ? autoMode : "manual";
+          delete session.dialDraft[cfg.key];
+          delete session.dialModeDraft[cfg.modeKey];
+          delete session.dialPending[cfg.key];
+          applyCameraControl(session, cfg.modeKey, targetMode, CAMERA_MODES[cfg.modeKey]);
+        });
+      }
+
+      reticleSharpness.addEventListener("pointerdown", (event) => event.stopPropagation());
+      reticleSharpness.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!controlSession) return;
+        resetReticleMetrics(controlSession);
+        if (controlSession.focusRegion) measureReticle(controlSession, controlSession.focusRegion);
+      });
+      reticleHistogram.addEventListener("pointerdown", (event) => event.stopPropagation());
+
+      focusHint.addEventListener("pointerdown", (event) => event.stopPropagation());
+      focusHint.addEventListener("click", () => {
+        if (!controlSession) return;
+        controlSession.focusRegion = createDefaultReticleRegion();
+        resetReticleMetrics(controlSession);
+        updateFocusAssist();
+      });
+
+      focusDelete.addEventListener("pointerdown", (event) => event.stopPropagation());
       focusDelete.addEventListener("click", () => {
         if (controlSession) controlSession.focusRegion = null;
         updateFocusAssist();
       });
 
       viewport.addEventListener("pointerdown", (event) => {
-        if (!viewport.hasAttribute("data-focus-assist") || !event.isPrimary || event.button !== 0 || event.target === focusDelete) return;
+        if (!viewport.hasAttribute("data-focus-assist") || !event.isPrimary || event.button !== 0) return;
+        if (event.target.closest("#focus-delete, #focus-hint, .reticle-dial, .dial-panel, .reticle-hud-card")) return;
+        const session = controlSession;
+        if (cameraControls.open && session?.metering && !event.target.closest("#reticle")) return;
         const geometry = previewGeometry();
         if (!geometry.scale) return;
-        const session = controlSession;
         const point = previewToSource(event.clientX, event.clientY, geometry);
         const before = session.focusRegion;
         const action = event.target === focusResize ? "resize" :
           event.target === focusMove || event.target === focusCircle ? "move" : "create";
-        const region = action === "create" ? { ...point, radius: 44 / geometry.scale } : { ...before };
+        const region = action === "create"
+          ? { ...point, radius: DEFAULT_RETICLE_SCREEN_RADIUS / geometry.scale }
+          : { ...before };
         boundFocusRegion(region, geometry);
         const distance = Math.hypot(point.x - region.x, point.y - region.y);
         focusDrag = { id: event.pointerId, point, region, before, action, distance };
         session.focusRegion = { ...region };
+        resetReticleMetrics(session);
         viewport.setPointerCapture(event.pointerId);
         event.preventDefault();
         updateFocusAssist();
@@ -971,6 +2211,7 @@
         }
         boundFocusRegion(region, geometry);
         controlSession.focusRegion = region;
+        resetReticleMetrics(controlSession);
         updateFocusAssist();
       });
 
@@ -987,17 +2228,13 @@
       viewport.addEventListener("keydown", (event) => {
         const region = controlSession?.focusRegion;
         if (event.target === viewport && event.key === "Enter" && viewport.hasAttribute("data-focus-assist") && !region) {
-          const bounds = viewport.getBoundingClientRect();
-          const geometry = previewGeometry();
-          if (!geometry.scale) return;
-          const center = previewToSource(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, geometry);
-          controlSession.focusRegion = { ...center, radius: 44 / geometry.scale };
-          boundFocusRegion(controlSession.focusRegion, geometry);
+          controlSession.focusRegion = createDefaultReticleRegion();
+          resetReticleMetrics(controlSession);
           updateFocusAssist();
           focusMove.focus();
           return;
         }
-        if (!region || !event.target.matches(".focus-handle")) return;
+        if (!region || !event.target.matches(".reticle-btn")) return;
         if (event.key === "Delete" || event.key === "Backspace") {
           event.preventDefault();
           focusDelete.click();
@@ -1017,10 +2254,15 @@
           Object.assign(region, previewToSource(center.x + dx * 8, center.y + dy * 8, geometry));
         }
         boundFocusRegion(region, geometry);
+        resetReticleMetrics(controlSession);
         updateFocusAssist();
       });
 
-      new ResizeObserver(updateFocusAssist).observe(viewport);
+      const reticleResizeObserver = new ResizeObserver(updateFocusAssist);
+      reticleResizeObserver.observe(viewport);
+      reticleResizeObserver.observe(video);
+      video.addEventListener("resize", updateFocusAssist);
+      video.addEventListener("loadeddata", updateFocusAssist);
 
       cameraControls.addEventListener("toggle", updateMeteringCursor);
       resetControls.addEventListener("click", () => {
@@ -1121,17 +2363,7 @@
       }
 
       async function openCamera(videoConstraints) {
-        const media = navigator.mediaDevices;
-        const supported = media.getSupportedConstraints?.() ?? {};
-        const ptz = Object.fromEntries(["pan", "tilt", "zoom"].filter((key) => supported[key]).map((key) => [key, true]));
-        if (Object.keys(ptz).length) {
-          try {
-            return await media.getUserMedia({ video: { ...videoConstraints, ...ptz } });
-          } catch (error) {
-            if (error.name !== "NotAllowedError" && error.name !== "OverconstrainedError") throw error;
-          }
-        }
-        return media.getUserMedia({ video: videoConstraints });
+        return navigator.mediaDevices.getUserMedia({ video: videoConstraints });
       }
 
       // Mount Active Stream
