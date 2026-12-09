@@ -57,6 +57,7 @@
 
 ## Experiments Feed
 
+- [Bench](https://github.com/chuanqisun/bench) benchmarks for LLM providers #benchmark#reference
 - [Papershop](https://chuanqisun.github.io/papershop/) paper based pixel art sandbox #cv#sketch
 - [Plotter Alive](https://github.com/chuanqisun/plotter-alive) robotic creative partner #cv#robotics#sketch
 - [Napkin](https://chuanqisun.github.io/napkin/) back of napkin sketch simulator #sketch#game#simulation
