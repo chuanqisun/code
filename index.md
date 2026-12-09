@@ -57,12 +57,14 @@
 
 ## Experiments Feed
 
+- [Papershop](https://chuanqisun.github.io/papershop/) paper based pixel art sandbox #cv#sketch
 - [Plotter Alive](https://github.com/chuanqisun/plotter-alive) robotic creative partner #cv#robotics#sketch
 - [Napkin](https://chuanqisun.github.io/napkin/) back of napkin sketch simulator #sketch#game#simulation
 - [Puck Grammar](./tangible-grammar/) [v2 interact](./tangible-grammar/v2-interactive.html) [v2 animate](./tangible-grammar/v2-animation.html) dictionary of metaphor based interaction design #concept#interaction
 - [Spaceship IDE](https://chuanqisun.github.io/spaceship/)
 - [Recursive Self-Improvement (draw)](./recursive-self-improvement/draw.html) #sketch#cv#mediapipe
 - [Recursive Self-Improvement (act)](./recursive-self-improvement/act.html)
+- [Handstorm](https://chuanqisun.github.io/handstorm/) hand as an operating system #cv#mediapipe
 - [Zen Tile](https://chuanqisun.github.io/zen-tile/) tile a surface by sketching #game#art#sketch
 - [MagScript](./magscript/) force grammar with magnets #concept#interaction#simulation
 - [$1 Gesture Recognizer](./1-dollar-gesture/) #explainer
