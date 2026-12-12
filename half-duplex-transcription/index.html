@@ -157,8 +157,10 @@
       <div class="provider-picker">
         <label for="provider-select"><strong>Provider:</strong></label>
         <select id="provider-select">
+          <option value="gemini_transcribe_live_1">Gemini Transcribe Live 1</option>
           <option value="elevenlabs_scribe_rt">ElevenLabs Scribe v2 Realtime</option>
           <option value="mai_transcribe_2_streaming">MAI Transcribe-2 Streaming</option>
+          <option value="gemini_transcribe_1">Gemini Transcribe 1</option>
           <option value="llm_speech">LLM Speech</option>
           <option value="mai_transcribe_2">MAI Transcribe-2.5</option>
           <option value="azure">Azure Fast Transcription</option>
@@ -204,6 +206,9 @@
       const STORAGE_PREFIX = "stt_cfg_";
       const PROVIDER_STORAGE_KEY = "stt_selected_provider";
       const ELEVENLABS_API = "api.elevenlabs.io";
+      const GEMINI_API = "generativelanguage.googleapis.com";
+      const GEMINI_TRANSCRIBE_MODEL = "gemini-transcribe-1";
+      const GEMINI_TRANSCRIBE_LIVE_MODEL = "gemini-transcribe-live-1";
       const TRANSCRIBE_PATH = "/speechtotext/transcriptions:transcribe";
       const SPEECH_SDK_URL = "https://esm.sh/microsoft-cognitiveservices-speech-sdk@1.52.0";
       const PASSWORD_MANAGER_IGNORE_ATTRS = [
@@ -230,6 +235,30 @@
       };
 
       const providers = {
+        // Gemini Live API over raw WebSocket with manual VAD commit (activityStart / activityEnd).
+        // Docs: https://aistudio.google.com/docs/live-api/live-transcribe?codelanguage=rest
+        gemini_transcribe_live_1: {
+          id: "gemini_transcribe_live_1",
+          name: "Gemini Transcribe Live 1",
+          audioFormat: "pcm", // raw 16 kHz mono PCM16, no WAV header
+          fields: [
+            { id: "key", label: "API Key", type: "password", placeholder: "AIza...", width: "220px", required: true },
+            {
+              id: "mode",
+              label: "Mode",
+              type: "select",
+              default: "VERBATIM",
+              options: [
+                { value: "VERBATIM", label: "Verbatim" },
+                { value: "SMART", label: "Smart" },
+              ],
+            },
+            { id: "language", label: "Language", type: "text", placeholder: "Auto (e.g. en-US)", width: "120px" },
+            { id: "vocabulary", label: "Custom vocab", type: "text", placeholder: "Comma-separated terms...", width: "180px" },
+          ],
+          transcribe: geminiLiveTranscribe,
+        },
+
         // Realtime WebSocket provider. Browsers can't set headers on a WebSocket, so we exchange the API key
         // for a single-use token (REST, header auth) and pass it as ?token= on the socket URL.
         elevenlabs_scribe_rt: {
@@ -254,6 +283,51 @@
             { id: "region", label: "Region", type: "text", placeholder: "e.g. eastus2", width: "100px", required: true },
           ],
           transcribe: maiStreamingSdkTranscribe,
+        },
+
+        // Gemini Interactions REST API with HTTP half-duplex streaming JSON (inline base64 WebM audio).
+        // Docs: https://aistudio.google.com/docs/transcribe?codelanguage=rest
+        gemini_transcribe_1: {
+          id: "gemini_transcribe_1",
+          name: "Gemini Transcribe 1",
+          audioFormat: "webm",
+          fields: [
+            { id: "key", label: "API Key", type: "password", placeholder: "AIza...", width: "220px", required: true },
+            {
+              id: "mode",
+              label: "Mode",
+              type: "select",
+              default: "verbatim",
+              options: [
+                { value: "verbatim", label: "Verbatim" },
+                { value: "smart", label: "Smart" },
+              ],
+            },
+            {
+              id: "diarization",
+              label: "Diarization",
+              type: "select",
+              default: "false",
+              options: [
+                { value: "false", label: "Disabled" },
+                { value: "true", label: "Enabled" },
+              ],
+            },
+            {
+              id: "timestamps",
+              label: "Timestamps",
+              type: "select",
+              default: "false",
+              options: [
+                { value: "false", label: "Disabled" },
+                { value: "true", label: "Word" },
+              ],
+            },
+            { id: "language", label: "Language", type: "text", placeholder: "Auto (e.g. en-US)", width: "120px" },
+            { id: "vocabulary", label: "Custom vocab", type: "text", placeholder: "Comma-separated terms...", width: "180px" },
+          ],
+          buildRequest: buildGeminiTranscribeRequest,
+          parseResponse: parseGeminiTranscribeResponse,
         },
 
         llm_speech: azureSpeechProvider({
@@ -703,6 +777,224 @@
 
       // ───────────────────────── Provider helpers ─────────────────────────
 
+      // Gemini Transcribe Live 1 over raw WebSocket with manual VAD commit (activityStart / activityEnd).
+      // Docs: https://aistudio.google.com/docs/live-api/live-transcribe?codelanguage=rest
+      async function geminiLiveTranscribe(config, audioStream, onPartial) {
+        const key = config.key.trim();
+        const isSmart = config.mode === "SMART";
+        const languageCodes = parseCsvList(config.language);
+        const customVocabulary = parseCsvList(config.vocabulary);
+
+        const inputAudioTranscription = {
+          mode: isSmart ? "SMART" : "VERBATIM",
+          languageCodes,
+          ...(customVocabulary.length && { customVocabulary }),
+        };
+
+        const setupMessage = {
+          setup: {
+            model: `models/${GEMINI_TRANSCRIBE_LIVE_MODEL}`,
+            generationConfig: { responseModalities: ["TEXT"] },
+            realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
+            inputAudioTranscription,
+          },
+        };
+
+        metrics.state = "connecting";
+        const ws = new WebSocket(
+          `wss://${GEMINI_API}/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(key)}`,
+        );
+        ws.binaryType = "arraybuffer";
+        const decoder = new TextDecoder();
+
+        let resolveSetup;
+        const setupReady = new Promise((r) => (resolveSetup = r));
+
+        // Resolves with the finalized transcript after manual VAD activityEnd; rejects on error / premature close.
+        const result = new Promise((resolve, reject) => {
+          const finals = [];
+          let smartText = "";
+          let partial = "";
+          let commitSent = false;
+          let gotFinalAfterCommit = false;
+          let gotGenCompleteAfterCommit = false;
+
+          const currentFinal = () => (isSmart ? smartText : finals.join(" "));
+          const show = () => {
+            const text = isSmart ? [smartText, partial].filter(Boolean).join(" ") : [...finals, partial].filter(Boolean).join(" ");
+            onPartial(text);
+          };
+          const finish = () => {
+            metrics.resultTime = Date.now(); // Stop→Result ends here
+            resolve(currentFinal());
+          };
+
+          ws.onopen = () => {
+            metrics.state = "configuring session";
+            ws.send(JSON.stringify(setupMessage));
+          };
+
+          ws.onmessage = ({ data }) => {
+            const msg = JSON.parse(typeof data === "string" ? data : decoder.decode(data));
+            if (msg.error) return reject(new Error(msg.error.message ?? JSON.stringify(msg.error)));
+            if ("setupComplete" in msg) return resolveSetup();
+
+            const sc = msg.serverContent;
+            if (!sc) return;
+
+            if (sc.interimInputTranscription) {
+              partial = sc.interimInputTranscription.text ?? "";
+              show();
+            }
+
+            if (sc.inputTranscription) {
+              partial = "";
+              if (isSmart) {
+                smartText = sc.inputTranscription.text ?? "";
+              } else if (sc.inputTranscription.text?.trim()) {
+                finals.push(sc.inputTranscription.text.trim());
+              }
+              show();
+              if (commitSent) {
+                gotFinalAfterCommit = true;
+                if (gotGenCompleteAfterCommit) return finish();
+              }
+            }
+
+            if (commitSent) {
+              if (sc.generationComplete) {
+                gotGenCompleteAfterCommit = true;
+                if (gotFinalAfterCommit) return finish();
+              }
+              if (sc.turnComplete) return finish();
+            }
+          };
+
+          ws.onerror = () => reject(new Error("WebSocket error"));
+          ws.onclose = (e) => reject(new Error(`WebSocket closed before result (${e.code}${e.reason ? " " + e.reason : ""})`));
+          ws.markCommitSent = () => (commitSent = true);
+        });
+        result.catch(() => {}); // avoid unhandled-rejection noise; awaited below
+
+        try {
+          await Promise.race([setupReady, result]);
+
+          // Manual VAD: explicitly bracket the audio stream with activityStart and activityEnd.
+          ws.send(JSON.stringify({ realtimeInput: { activityStart: {} } }));
+
+          metrics.state = "streaming";
+          let sent = 0;
+          for await (const chunk of audioStream) {
+            if (ws.readyState !== WebSocket.OPEN) break;
+            if (!chunk.byteLength) continue;
+            ws.send(
+              JSON.stringify({
+                realtimeInput: {
+                  audio: { data: bytesToBase64(chunk), mimeType: `audio/pcm;rate=${SAMPLE_RATE}` },
+                },
+              }),
+            );
+            metrics.transmitted += chunk.byteLength;
+            sent += chunk.byteLength;
+          }
+
+          if (ws.readyState !== WebSocket.OPEN) return await result;
+          if (!sent) throw new Error("No audio recorded");
+
+          ws.markCommitSent();
+          ws.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
+          metrics.state = "committed, awaiting transcript";
+          return await result;
+        } finally {
+          ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+          if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close();
+        }
+      }
+
+      // Gemini Transcribe 1 HTTP REST Interactions API request builder (half-duplex streaming JSON).
+      // Docs: https://aistudio.google.com/docs/transcribe?codelanguage=rest
+      function buildGeminiTranscribeRequest(config, audioStream, { mimeType }) {
+        const languageCodes = parseCsvList(config.language);
+        const customVocabulary = parseCsvList(config.vocabulary);
+        const isSmart = config.mode === "smart";
+
+        const transcriptionConfig = {};
+        if (languageCodes.length) transcriptionConfig.language_codes = languageCodes;
+        if (customVocabulary.length) transcriptionConfig.custom_vocabulary = customVocabulary;
+
+        if (isSmart) {
+          transcriptionConfig.mode = "smart";
+        } else {
+          const diarization = config.diarization === "true";
+          const timestamps = config.timestamps === "true";
+          if (diarization || timestamps) {
+            transcriptionConfig.mode = {
+              type: "verbatim",
+              ...(diarization && { diarization_mode: "speaker" }),
+              ...(timestamps && { timestamp_granularities: ["word"] }),
+            };
+          }
+        }
+
+        const generationConfig = Object.keys(transcriptionConfig).length ? { transcription_config: transcriptionConfig } : null;
+
+        return {
+          url: `https://${GEMINI_API}/v1beta/interactions`,
+          headers: { "x-goog-api-key": config.key.trim(), "Content-Type": "application/json" },
+          body: buildGeminiJsonStream({ model: GEMINI_TRANSCRIBE_MODEL, mimeType, generationConfig, audioStream }),
+        };
+      }
+
+      function parseGeminiTranscribeResponse(data) {
+        if (data?.status === "failed") throw new Error(data.error?.message || JSON.stringify(data));
+
+        const textParts = [];
+        const wordInfos = [];
+        const blocks = data?.steps?.length ? data.steps.flatMap((s) => s.content ?? []) : (data?.outputs ?? []);
+
+        for (const content of blocks) {
+          if (typeof content?.text === "string") textParts.push(content.text);
+          for (const ann of content?.annotations ?? []) {
+            if (ann?.type === "word_info") wordInfos.push(ann);
+          }
+        }
+
+        if (wordInfos.some((w) => w.start_offset && w.end_offset)) {
+          return wordInfos
+            .map((w) => `${w.speaker ? `[${w.speaker}] ` : ""}(${w.start_offset} -> ${w.end_offset}) ${w.text ?? ""}`)
+            .join("\n");
+        }
+
+        if (wordInfos.some((w) => w.speaker)) {
+          const turns = [];
+          for (const w of wordInfos) {
+            const speaker = w.speaker ?? "unknown";
+            const text = w.text?.trim();
+            if (!text) continue;
+            const prev = turns[turns.length - 1];
+            if (prev && prev.speaker === speaker) prev.texts.push(text);
+            else turns.push({ speaker, texts: [text] });
+          }
+          if (turns.length) return turns.map((t) => `[${t.speaker}]: ${t.texts.join(" ")}`).join("\n");
+        }
+
+        return textParts.length ? textParts.join("\n") : JSON.stringify(data, null, 2);
+      }
+
+      function parseCsvList(value = "") {
+        return value
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+
+      function concatBytes(a, b) {
+        const out = new Uint8Array(a.byteLength + b.byteLength);
+        out.set(a, 0);
+        out.set(b, a.byteLength);
+        return out;
+      }
+
       // ElevenLabs Scribe v2 Realtime over a raw WebSocket (manual commit strategy).
       // Docs: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
       async function elevenLabsRealtimeTranscribe(config, audioStream, onPartial) {
@@ -872,7 +1164,9 @@
         return texts.length ? texts.join(" ") : typeof data === "string" ? data : JSON.stringify(data, null, 2);
       }
 
-      function buildRequest(provider, config, audioStream, { ext, mimeType }) {
+      function buildRequest(provider, config, audioStream, recorderInfo) {
+        if (provider.buildRequest) return provider.buildRequest(config, audioStream, recorderInfo);
+        const { ext, mimeType } = recorderInfo;
         const boundary = "----FormBoundary" + Math.random().toString(36).slice(2);
         return {
           url: provider.url(config),
@@ -887,6 +1181,32 @@
       }
 
       // ───────────────────────── Stream helpers ─────────────────────────
+
+      // Streams a Gemini Interactions API JSON payload with inline base64 audio chunks (aligned to 3-byte boundaries).
+      function buildGeminiJsonStream({ model, mimeType, generationConfig, audioStream }) {
+        const encoder = new TextEncoder();
+        const preamble = encoder.encode(
+          `{"model":${JSON.stringify(model)},"input":[{"type":"audio","mime_type":${JSON.stringify(mimeType)},"data":"`,
+        );
+        const epilogue = encoder.encode(generationConfig ? `"}],"generation_config":${JSON.stringify(generationConfig)}}` : `"}]}`);
+
+        return new ReadableStream({
+          async start(ctrl) {
+            ctrl.enqueue(preamble);
+            let carry = new Uint8Array(0);
+            for await (const chunk of audioStream) {
+              if (!chunk.byteLength) continue;
+              const combined = carry.byteLength ? concatBytes(carry, chunk) : chunk;
+              const alignedLen = combined.byteLength - (combined.byteLength % 3);
+              if (alignedLen > 0) ctrl.enqueue(encoder.encode(bytesToBase64(combined.subarray(0, alignedLen))));
+              carry = alignedLen < combined.byteLength ? combined.slice(alignedLen) : new Uint8Array(0);
+            }
+            if (carry.byteLength > 0) ctrl.enqueue(encoder.encode(bytesToBase64(carry)));
+            ctrl.enqueue(epilogue);
+            ctrl.close();
+          },
+        });
+      }
 
       function buildMultipartStream({ boundary, fields, file, audioStream }) {
         const CRLF = "\r\n";
@@ -994,10 +1314,13 @@
 
         start(stream) {
           this.state = "recording";
+          this.pending = Promise.resolve();
           const mimeType = ["audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t));
           this.recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-          this.recorder.ondataavailable = async ({ data }) => data?.size > 0 && this.onData?.(new Uint8Array(await data.arrayBuffer()));
-          this.recorder.onstop = () => this.onStop?.();
+          this.recorder.ondataavailable = ({ data }) => {
+            if (data?.size > 0) this.pending = this.pending.then(() => data.arrayBuffer()).then((buf) => this.onData?.(new Uint8Array(buf)));
+          };
+          this.recorder.onstop = () => this.pending.then(() => this.onStop?.());
           this.recorder.start(WEBM_TIMESLICE_MS);
         }
 
