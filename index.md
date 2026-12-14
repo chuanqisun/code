@@ -52,6 +52,7 @@
 - [Subtitle Editor](./subtitle-editor/)
 - [Tax estimator](https://chuanqisun.github.io/tax/)
 - [Type bundler](./type-bundler/)
+- [Upstream](https://github.com/chuanqisun/upstream) local-first client for GitHub Projects
 - [Webcam](./webcam/)
 - [Web Translator](./web-translator/) use browser speech api to transcribe, and openai to translate
 
