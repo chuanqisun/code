@@ -6,6 +6,7 @@
 - [Master Thesis](./master-thesis/)
 - [Master Thesis Crit Deck](./master-thesis/presentation/index-v1.html)
 - [Master Thesis Oral Critique Deck](./master-thesis/presentation/index.html)
+- [NeurIPS 2026 Creative AI Track](./neurips-2026-creative-ai/)
 - [Synthetic Memory](./synthetic-memory/simulation-01.md)
 - [Thank You](./thank-you/)
 - [TMG 30](./tmg-30/)
