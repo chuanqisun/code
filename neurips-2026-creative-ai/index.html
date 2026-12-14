@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NeurIPS 2026 Creative AI Track</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><rect width=%2216%22 height=%2216%22 fill=%22%23000%22/></svg>" />
+<style>
+:root { --fg: #000; --bg: #fff; --mute: #555; --line: #ddd; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0 auto;
+  max-width: 1920px;
+  padding: 0.75rem 0.9rem 2rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: 12px/1.38 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+h1, h2, p { margin: 0; }
+a { color: inherit; text-underline-offset: 2px; }
+button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+button { cursor: pointer; }
+button:hover, a:hover { background: var(--fg); color: var(--bg); text-decoration: none; }
+
+/* controls */
+header { display: grid; gap: 0.35rem; margin-bottom: 1rem; max-width: 120ch; }
+.row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; }
+.title-row { justify-content: space-between; }
+h1 { font-size: 1.05em; font-weight: 700; }
+.mute { color: var(--mute); }
+.sep { color: var(--line); user-select: none; }
+#q {
+  flex: 1 1 20rem;
+  min-width: 0;
+  padding: 0.2rem 0;
+  border-bottom: 1px solid var(--fg);
+  outline: none;
+}
+#q:focus { border-bottom-width: 2px; }
+.ctl { color: var(--mute); padding: 0 0.2rem; white-space: nowrap; }
+.ctl.on { background: var(--fg); color: var(--bg); }
+.ctl.neg { color: var(--fg); text-decoration: line-through; }
+.kw-bar { gap: 0.15rem 0.6rem; font-size: 0.92em; }
+.kw-bar .kw::before { content: "[ ] "; }
+.kw-bar .kw.on::before { content: "[x] "; }
+.kw-bar .kw.neg::before { content: "[-] "; display: inline-block; text-decoration: none; white-space: pre; }
+.kw-bar .kw.on { background: none; color: var(--fg); font-weight: 700; }
+.kw-bar .ctl:hover, .ctl.on:hover { background: var(--fg); color: var(--bg); }
+.notice { font-size: 0.9em; color: var(--mute); }
+
+/* responsive tile grid */
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 1.05rem 0.75rem;
+  align-items: start;
+}
+article { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+
+/* locked 16:9 tile with black letterboxing */
+.media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 480px;
+  background: #000;
+  outline: 1px solid rgba(0, 0, 0, 0.08);
+  outline-offset: -1px;
+  overflow: hidden;
+}
+.media:hover, .media:focus-visible { background: #000; outline: 2px solid var(--fg); outline-offset: 2px; }
+.media img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.18rem; min-width: 0; }
+h2 { font-size: 1em; font-weight: 700; }
+.track { font-weight: 400; color: var(--mute); font-size: 0.9em; }
+.links { display: flex; flex-wrap: wrap; gap: 0.15rem 0.5rem; font-size: 0.92em; }
+.authors { color: var(--mute); font-size: 0.92em; }
+.authors button { color: inherit; }
+.authors button:hover { color: var(--bg); }
+.kws { display: flex; flex-wrap: wrap; gap: 0.05rem 0.4rem; font-size: 0.85em; color: var(--mute); }
+.kws button.on { background: var(--fg); color: var(--bg); padding: 0 0.15rem; }
+.kws button.neg { color: var(--fg); text-decoration: line-through; }
+
+@media (max-width: 600px) {
+  body { padding: 0.65rem 0.65rem 2rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="row title-row">
+    <div class="row">
+      <h1>NeurIPS 2026 Creative AI Track</h1>
+      <span id="count" class="mute">loading…</span>
+    </div>
+    <button type="button" class="ctl" id="btn-reset" hidden>reset</button>
+  </div>
+  <div class="row">
+    <input id="q" type="search" placeholder="search title, author, keyword, abstract… (/ to focus, -term to exclude)" autocomplete="off" spellcheck="false" />
+  </div>
+  <div class="row">
+    <span class="mute">track:</span>
+    <button type="button" class="ctl on" data-track="all">all</button>
+    <button type="button" class="ctl" data-track="Artwork">artwork</button>
+    <button type="button" class="ctl" data-track="Paper">paper</button>
+    <span class="sep">/</span>
+    <span class="mute">has:</span>
+    <button type="button" class="ctl" data-flag="video">video</button>
+    <button type="button" class="ctl" data-flag="site">site</button>
+    <span class="sep">/</span>
+    <span class="mute">sort:</span>
+    <button type="button" class="ctl on" data-sort="default">default</button>
+    <button type="button" class="ctl" data-sort="title">title</button>
+    <button type="button" class="ctl" data-sort="track">track</button>
+  </div>
+  <div class="row kw-bar" id="kw-bar"></div>
+  <div class="row" id="active-bar" hidden></div>
+  <p class="notice" id="load-err" hidden></p>
+</header>
+
+<main id="list"></main>
+<p id="empty" class="mute" hidden>no matching projects.</p>
+
+<script type="application/json" id="media-data">{"SeOZ9Lx30c":{"k":"a","src":"./media/SeOZ9Lx30c.webp"},"ry7zWPXlGB":{"k":"a","src":"./media/ry7zWPXlGB.webp"},"ntBpndB87X":{"k":"a","src":"./media/ntBpndB87X.webp"},"uHfMLtQXm2":{"k":"a","src":"./media/uHfMLtQXm2.webp"},"9zdidQzohX":{"k":"a","src":"./media/9zdidQzohX.webp"},"kHPBjj8lJv":{"k":"a","src":"./media/kHPBjj8lJv.webp"},"vhoIYU0F3a":{"k":"a","src":"./media/vhoIYU0F3a.webp"},"ja4RIjpnca":{"k":"a","src":"./media/ja4RIjpnca.webp"},"KjNeOUXdJc":{"k":"a","src":"./media/KjNeOUXdJc.webp"},"K45HzuBFGt":{"k":"a","src":"./media/K45HzuBFGt.webp"},"EZxCiT3bEN":{"k":"a","src":"./media/EZxCiT3bEN.webp"},"P45TNvaqTY":{"k":"a","src":"./media/P45TNvaqTY.webp"},"wAYTuL59SL":{"k":"a","src":"./media/wAYTuL59SL.webp"},"muNXLfniih":{"k":"a","src":"./media/muNXLfniih.webp"},"iRLmoMufNs":{"k":"a","src":"./media/iRLmoMufNs.webp"},"uj8m9s3q5h":{"k":"a","src":"./media/uj8m9s3q5h.webp"},"kdY6L1ZVC4":{"k":"a","src":"./media/kdY6L1ZVC4.webp"},"Tol5Bh6PD3":{"k":"a","src":"./media/Tol5Bh6PD3.webp"},"gUabfXv8Me":{"k":"a","src":"./media/gUabfXv8Me.webp"},"KKLTKVVHkM":{"k":"a","src":"./media/KKLTKVVHkM.webp"},"wHg1VD7Sqb":{"k":"a","src":"./media/wHg1VD7Sqb.webp"},"INS8Oha6OK":{"k":"a","src":"./media/INS8Oha6OK.webp"},"blPqC4kJgz":{"k":"a","src":"./media/blPqC4kJgz.webp"},"SWh6FtmBsG":{"k":"a","src":"./media/SWh6FtmBsG.webp"},"rjDUSuioQu":{"k":"a","src":"./media/rjDUSuioQu.webp"},"sXjf1SkQIK":{"k":"a","src":"./media/sXjf1SkQIK.webp"},"5J11GTT5ZW":{"k":"a","src":"./media/5J11GTT5ZW.webp"},"MnitJ1jTdQ":{"k":"a","src":"./media/MnitJ1jTdQ.webp"},"FJy0P2mWwd":{"k":"a","src":"./media/FJy0P2mWwd.webp"},"UHbGK6aRSk":{"k":"a","src":"./media/UHbGK6aRSk.webp"},"jHbe6n4sfV":{"k":"a","src":"./media/jHbe6n4sfV.webp"},"RghQTBZmdb":{"k":"a","src":"./media/RghQTBZmdb.webp"},"LsNDRKnftU":{"k":"a","src":"./media/LsNDRKnftU.webp"},"NBsyfhV2gl":{"k":"a","src":"./media/NBsyfhV2gl.webp"},"rQ2KZrjFXs":{"k":"a","src":"./media/rQ2KZrjFXs.webp"},"hmFew1sLA2":{"k":"a","src":"./media/hmFew1sLA2.webp"},"ziUbabGv26":{"k":"a","src":"./media/ziUbabGv26.webp"},"G233buHtFF":{"k":"a","src":"./media/G233buHtFF.webp"},"GYefyKhsBx":{"k":"a","src":"./media/GYefyKhsBx.webp"},"MkW2hDKidU":{"k":"a","src":"./media/MkW2hDKidU.webp"},"GlMzHCGqTA":{"k":"a","src":"./media/GlMzHCGqTA.webp"},"9QPGiyCW7j":{"k":"a","src":"./media/9QPGiyCW7j.webp"},"IRrg0HIyyR":{"k":"a","src":"./media/IRrg0HIyyR.webp"},"b63OBjjXZV":{"k":"a","src":"./media/b63OBjjXZV.webp"},"ViVf1dD0Yq":{"k":"a","src":"./media/ViVf1dD0Yq.webp"},"TxBTTz3YdH":{"k":"a","src":"./media/TxBTTz3YdH.webp"},"FpWkUAkOGU":{"k":"a","src":"./media/FpWkUAkOGU.webp"},"XtyqnmojSf":{"k":"s","src":"./media/XtyqnmojSf.webp"},"BcQST1O4Cz":{"k":"s","src":"./media/BcQST1O4Cz.webp"},"7ib3FHchPC":{"k":"s","src":"./media/7ib3FHchPC.webp"},"cSKnLKHgTJ":{"k":"s","src":"./media/cSKnLKHgTJ.webp"},"COq6Jt9tnG":{"k":"s","src":"./media/COq6Jt9tnG.webp"},"Qg9wSIB8Tb":{"k":"s","src":"./media/Qg9wSIB8Tb.webp"},"xYIJySuMt6":{"k":"s","src":"./media/xYIJySuMt6.webp"},"5c4acGNayx":{"k":"s","src":"./media/5c4acGNayx.webp"},"UNYtDnRWwP":{"k":"s","src":"./media/UNYtDnRWwP.webp"},"qZQQCeIK8s":{"k":"s","src":"./media/qZQQCeIK8s.webp"},"BJBLK1QAnN":{"k":"s","src":"./media/BJBLK1QAnN.webp"},"v0Jj5D3b2n":{"k":"s","src":"./media/v0Jj5D3b2n.webp"},"LO7WdFnJcf":{"k":"s","src":"./media/LO7WdFnJcf.webp"},"jbSGA8gYAf":{"k":"s","src":"./media/jbSGA8gYAf.webp"},"BLL8YXu9ar":{"k":"s","src":"./media/BLL8YXu9ar.webp"},"aQ9QCMx2Na":{"k":"s","src":"./media/aQ9QCMx2Na.webp"},"QemW908dDy":{"k":"s","src":"./media/QemW908dDy.webp"},"5lKyoIsn5k":{"k":"s","src":"./media/5lKyoIsn5k.webp"},"XRjFExVggk":{"k":"s","src":"./media/XRjFExVggk.webp"},"bQbWdSbXBR":{"k":"s","src":"./media/bQbWdSbXBR.webp"},"8GNQGGYDIh":{"k":"s","src":"./media/8GNQGGYDIh.webp"},"lQFpP0YF2l":{"k":"s","src":"./media/lQFpP0YF2l.webp"},"YR9caEszas":{"k":"s","src":"./media/YR9caEszas.webp"},"iAb96aSsAn":{"k":"s","src":"./media/iAb96aSsAn.webp"},"tiRemj4H0R":{"k":"s","src":"./media/tiRemj4H0R.webp"},"b3wD2sUePQ":{"k":"s","src":"./media/b3wD2sUePQ.webp"},"vBNSP8FFQ4":{"k":"s","src":"./media/vBNSP8FFQ4.webp"},"bSf8B0el5g":{"k":"s","src":"./media/bSf8B0el5g.webp"},"O9ZOnF0ABH":{"k":"s","src":"./media/O9ZOnF0ABH.webp"},"ILzA5aLDOT":{"k":"s","src":"./media/ILzA5aLDOT.webp"},"3y1m4O9P1e":{"k":"s","src":"./media/3y1m4O9P1e.webp"},"T73GfYIaOF":{"k":"s","src":"./media/T73GfYIaOF.webp"},"aAcZDrS718":{"k":"s","src":"./media/aAcZDrS718.webp"},"rMtDA00TRw":{"k":"s","src":"./media/rMtDA00TRw.webp"},"FfSJHrK79e":{"k":"s","src":"./media/FfSJHrK79e.webp"},"5nXUtPTgyh":{"k":"s","src":"./media/5nXUtPTgyh.webp"},"RNtchjt270":{"k":"s","src":"./media/RNtchjt270.webp"},"ssPJkk8w7E":{"k":"s","src":"./media/ssPJkk8w7E.webp"},"TyxrETWPnU":{"k":"s","src":"./media/TyxrETWPnU.webp"},"hTGSZEO4wk":{"k":"s","src":"./media/hTGSZEO4wk.webp"},"JHhAa53Xth":{"k":"s","src":"./media/JHhAa53Xth.webp"},"Q9I6oy2VSe":{"k":"s","src":"./media/Q9I6oy2VSe.webp"},"B8Ce4MQwNb":{"k":"s","src":"./media/B8Ce4MQwNb.webp"},"M4wANp80Xm":{"k":"s","src":"./media/M4wANp80Xm.webp"},"QoYWPPU5Vg":{"k":"s","src":"./media/QoYWPPU5Vg.webp"},"ptWrsB5PBW":{"k":"s","src":"./media/ptWrsB5PBW.webp"},"grYGtRGLcn":{"k":"s","src":"./media/grYGtRGLcn.webp"},"bJuh0CIm2C":{"k":"s","src":"./media/bJuh0CIm2C.webp"}}</script>
+<script>
+(() => {
+  const DATA_URL = "./neurips_2026_creative_ai.json";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  const listEl = $("#list");
+  const countEl = $("#count");
+  const emptyEl = $("#empty");
+  const qEl = $("#q");
+  const kwBar = $("#kw-bar");
+  const activeBar = $("#active-bar");
+  const loadErr = $("#load-err");
+  const btnReset = $("#btn-reset");
+
+  const state = {
+    q: "",
+    track: "all",
+    flags: new Set(),      // video | site
+    kws: new Map(),        // normKw -> "on" | "neg"
+    author: "",
+    sort: "default",       // default | title | track
+    sortDir: 1,
+    showAllKws: false,
+  };
+
+  let items = [];
+  let kwStats = [];
+  let mediaObserver = null;
+
+  const mediaMap = (() => {
+    const node = $("#media-data");
+    if (!node) return {};
+    try { return JSON.parse(node.textContent || "{}"); } catch { return {}; }
+  })();
+
+  const getMediaSrc = (it) => it.media?.src || it.fallbackImgUrl || "";
+
+  const normKw = (s) =>
+    s.replace(/[\u2010-\u2015\u2212]/g, "-")
+     .replace(/\.+$/, "")
+     .replace(/\s+/g, " ")
+     .trim()
+     .toLowerCase();
+
+  const parseKeywords = (raw) => {
+    const seen = new Set();
+    const out = [];
+    for (const entry of raw || []) {
+      for (const part of String(entry).split(/\s*;\s*/)) {
+        const label = part.replace(/\.+$/, "").trim();
+        const key = normKw(label);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        out.push({ key, label });
+      }
+    }
+    return out;
+  };
+
+  const cleanUrl = (u) => String(u || "").trim().replace(/[.,;:)\]}'"]+$/, "");
+
+  const openReviewAttachment = (id, name) =>
+    `https://openreview.net/attachment?id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}`;
+
+  const extOf = (p) => {
+    const m = String(p || "").match(/\.([a-z0-9]+)$/i);
+    return m ? m[1].toLowerCase() : "";
+  };
+
+  const buildLinks = (raw) => {
+    const rc = raw.raw_content || {};
+    const links = [];
+    const seen = new Set();
+    const push = (label, href, kind, title = href) => {
+      const clean = cleanUrl(href);
+      if (!clean || seen.has(clean)) return;
+      seen.add(clean);
+      links.push({ label, href: clean, kind, title });
+    };
+
+    if (raw.pdf) push("pdf", raw.pdf, "pdf", "OpenReview PDF");
+
+    const vidExt = extOf(rc.video_preview_for_artwork);
+    if (rc.video_preview_for_artwork) {
+      const vUrl = openReviewAttachment(raw.id, "video_preview_for_artwork");
+      const vLabel = vidExt === "zip" ? "media.zip" : "video";
+      push(vLabel, vUrl, "video", `OpenReview attachment (${vidExt || "video"})`);
+    }
+    if (raw.video) {
+      const isYt = /youtu\.?be/i.test(raw.video);
+      push(isYt ? "youtube" : "video", raw.video, "video", raw.video);
+    }
+
+    const extras = [];
+    for (const u of raw.all_links || []) {
+      const c = cleanUrl(u);
+      if (!c || c === raw.forum || c === raw.pdf || c === cleanUrl(raw.video)) continue;
+      if (/openreview\.net\/forum\?id=/i.test(c)) continue;
+      extras.push(c);
+    }
+    const ghCount = extras.filter((u) => /github\.com\//i.test(u)).length;
+    const siteCount = extras.length - ghCount;
+    for (const u of extras) {
+      let host = "", path = "";
+      try {
+        const parsed = new URL(u);
+        host = parsed.hostname.replace(/^www\./, "");
+        path = parsed.pathname.replace(/^\/|\/$/g, "");
+      } catch {}
+      if (host === "github.com") {
+        const repo = path.split("/")[1] || "code";
+        push(ghCount > 1 ? `code:${repo}` : "code", u, "site", u);
+      } else if (/youtu\.?be/i.test(host)) {
+        push("youtube", u, "video", u);
+      } else {
+        push(siteCount > 1 && host ? host : "site", u, "site", u);
+      }
+    }
+
+    if (raw.forum) push("forum", raw.forum, "forum", "OpenReview forum");
+    return links;
+  };
+
+  const normalize = (raw, idx) => {
+    const rc = raw.raw_content || {};
+    const track = rc.track || "Unknown";
+    const authors = raw.authors || rc.authors || [];
+    const kws = parseKeywords(rc.keywords);
+    const links = buildLinks(raw);
+    const media = mediaMap[raw.id] || null;
+    const openReviewThumb = rc.thumbnail_image_for_artwork
+      ? openReviewAttachment(raw.id, "thumbnail_image_for_artwork")
+      : "";
+    const fallbackImgUrl = raw.thumbnail
+      ? (String(raw.thumbnail).startsWith("data:") ? raw.thumbnail : cleanUrl(raw.thumbnail))
+      : openReviewThumb;
+    const forumUrl = cleanUrl(raw.forum) || `https://openreview.net/forum?id=${encodeURIComponent(raw.id)}`;
+    const hasMedia = Boolean(media?.src || fallbackImgUrl);
+    const hasVideo = links.some((l) => l.kind === "video");
+    const hasSite = links.some((l) => l.kind === "site");
+    const bibtex = rc._bibtex || "";
+    const kwSet = new Set(kws.map((k) => k.key));
+    const searchBlob = [
+      raw.id,
+      raw.title,
+      track,
+      authors.join(" "),
+      kws.map((k) => k.label).join(" "),
+      rc.TLDR || "",
+      raw.abstract || rc.abstract || "",
+      links.map((l) => l.href).join(" "),
+    ].join(" ").toLowerCase();
+
+    return {
+      idx,
+      id: raw.id,
+      title: raw.title || "(untitled)",
+      track,
+      authors,
+      kws,
+      kwSet,
+      links,
+      media,
+      fallbackImgUrl,
+      forumUrl,
+      bibtex,
+      hasMedia,
+      hasVideo,
+      hasSite,
+      searchBlob,
+      mediaImg: null,
+      el: null,
+      kwBtns: [],
+    };
+  };
+
+  const el = (tag, props = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else if (k in node && k !== "list") node[k] = v;
+      else node.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of children) {
+      if (c != null && c !== false) node.append(c);
+    }
+    return node;
+  };
+
+  const mountMedia = (it) => {
+    if (!it.mediaImg || it.mediaImg.getAttribute("src")) return;
+    const src = getMediaSrc(it);
+    if (src) it.mediaImg.src = src;
+  };
+
+  const unmountMedia = (it) => {
+    if (!it.mediaImg || it.media?.k !== "a") return;
+    if (it.mediaImg.getAttribute("src")) it.mediaImg.removeAttribute("src");
+  };
+
+  const buildItemEl = (it) => {
+    const art = el("article", { "data-id": it.id });
+
+    if (it.hasMedia) {
+      const mediaLink = el("a", {
+        class: "media",
+        href: it.forumUrl,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        title: `OpenReview: ${it.title}`,
+        "aria-label": `${it.title} — OpenReview page`,
+      });
+      const img = el("img", {
+        alt: "",
+        decoding: "async",
+        referrerPolicy: "no-referrer",
+        onerror: () => { mediaLink.hidden = true; },
+      });
+      it.mediaImg = img;
+      mediaLink.append(img);
+      art.append(mediaLink);
+    }
+
+    const linkNodes = it.links.map((l) =>
+      el("a", { href: l.href, target: "_blank", rel: "noopener noreferrer", title: l.title, text: l.label })
+    );
+
+    if (it.bibtex) {
+      const bibBtn = el("button", {
+        type: "button",
+        class: "mute",
+        title: "Copy BibTeX",
+        text: "bib",
+        onclick: async () => {
+          try {
+            await navigator.clipboard.writeText(it.bibtex);
+            bibBtn.textContent = "copied";
+            setTimeout(() => (bibBtn.textContent = "bib"), 1100);
+          } catch {
+            window.prompt("BibTeX:", it.bibtex);
+          }
+        },
+      });
+      linkNodes.push(bibBtn);
+    }
+
+    const titleEl = el("h2", {},
+      it.title,
+      " ",
+      el("span", { class: "track", text: `[${it.track.toLowerCase()}]` })
+    );
+
+    const linksEl = el("div", { class: "links" }, ...linkNodes);
+
+    const authorsEl = el("div", { class: "authors" });
+    it.authors.forEach((name, i) => {
+      if (i) authorsEl.append(", ");
+      authorsEl.append(
+        el("button", {
+          type: "button",
+          title: `Filter by ${name}`,
+          text: name,
+          onclick: () => {
+            state.author = state.author === name ? "" : name;
+            apply();
+          },
+        })
+      );
+    });
+
+    const kwsEl = el("div", { class: "kws" });
+    it.kwBtns = it.kws.map((kw) => {
+      const btn = el("button", {
+        type: "button",
+        text: `#${kw.label}`,
+        "data-kw": kw.key,
+        title: "Click to include, click again to exclude",
+        onclick: () => toggleKw(kw.key),
+      });
+      kwsEl.append(btn);
+      return btn;
+    });
+
+    art.append(el("div", { class: "body" }, titleEl, linksEl, authorsEl, kwsEl));
+    it.el = art;
+    return art;
+  };
+
+  const toggleKw = (key) => {
+    const cur = state.kws.get(key);
+    if (!cur) state.kws.set(key, "on");
+    else if (cur === "on") state.kws.set(key, "neg");
+    else state.kws.delete(key);
+    renderKwBar();
+    apply();
+  };
+
+  const renderKwBar = () => {
+    const recurring = kwStats.filter((k) => k.count >= 2);
+    const limit = 8;
+    const shown = state.showAllKws ? recurring : recurring.slice(0, limit);
+    const shownKeys = new Set(shown.map((k) => k.key));
+    const extras = [...state.kws.keys()]
+      .filter((k) => !shownKeys.has(k))
+      .map((k) => kwStats.find((s) => s.key === k) || { key: k, label: k, count: 1 });
+
+    kwBar.replaceChildren(
+      el("span", { class: "mute", text: "keywords:" }),
+      ...[...shown, ...extras].map((k) => {
+        const st = state.kws.get(k.key);
+        return el("button", {
+          type: "button",
+          class: `ctl kw${st ? " " + st : ""}`,
+          text: `${k.label}(${k.count})`,
+          title: "Click: include [x] → exclude [-] → clear",
+          onclick: () => toggleKw(k.key),
+        });
+      }),
+      ...(recurring.length > limit
+        ? [
+            el("button", {
+              type: "button",
+              class: "ctl",
+              text: state.showAllKws ? "less" : `+${recurring.length - limit} more`,
+              onclick: () => {
+                state.showAllKws = !state.showAllKws;
+                renderKwBar();
+              },
+            }),
+          ]
+        : [])
+    );
+  };
+
+  const updateControls = () => {
+    $$("[data-track]").forEach((b) => b.classList.toggle("on", b.dataset.track === state.track));
+    $$("[data-flag]").forEach((b) => b.classList.toggle("on", state.flags.has(b.dataset.flag)));
+    $$("[data-sort]").forEach((b) => {
+      const on = b.dataset.sort === state.sort;
+      b.classList.toggle("on", on);
+      const base = b.dataset.sort;
+      b.textContent = on && base !== "default" ? `${base} ${state.sortDir > 0 ? "↑" : "↓"}` : base;
+    });
+
+    const hasActive =
+      Boolean(state.q.trim()) ||
+      state.track !== "all" ||
+      state.flags.size > 0 ||
+      state.kws.size > 0 ||
+      Boolean(state.author) ||
+      state.sort !== "default";
+    btnReset.hidden = !hasActive;
+
+    if (state.author) {
+      activeBar.replaceChildren(
+        el("span", { class: "mute", text: "author:" }),
+        el("button", {
+          type: "button",
+          class: "ctl on",
+          text: `${state.author} ×`,
+          onclick: () => {
+            state.author = "";
+            apply();
+          },
+        })
+      );
+      activeBar.hidden = false;
+    } else {
+      activeBar.hidden = true;
+    }
+  };
+
+  const apply = () => {
+    const tokens = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const incTerms = [];
+    const excTerms = [];
+    for (const t of tokens) {
+      if (t.startsWith("-") && t.length > 1) excTerms.push(t.slice(1));
+      else incTerms.push(t);
+    }
+
+    const incKws = [];
+    const excKws = [];
+    for (const [k, v] of state.kws) {
+      if (v === "on") incKws.push(k);
+      else if (v === "neg") excKws.push(k);
+    }
+
+    const visible = [];
+    for (const it of items) {
+      let ok = true;
+      if (state.track !== "all" && it.track !== state.track) ok = false;
+      if (ok && state.flags.has("video") && !it.hasVideo) ok = false;
+      if (ok && state.flags.has("site") && !it.hasSite) ok = false;
+      if (ok && state.author && !it.authors.includes(state.author)) ok = false;
+      if (ok && incKws.length && !incKws.every((k) => it.kwSet.has(k))) ok = false;
+      if (ok && excKws.length && excKws.some((k) => it.kwSet.has(k))) ok = false;
+      if (ok && incTerms.length && !incTerms.every((w) => it.searchBlob.includes(w))) ok = false;
+      if (ok && excTerms.length && excTerms.some((w) => it.searchBlob.includes(w))) ok = false;
+
+      it.el.hidden = !ok;
+      if (!ok) unmountMedia(it);
+      for (const b of it.kwBtns) {
+        const st = state.kws.get(b.dataset.kw);
+        b.className = st || "";
+      }
+      if (ok) visible.push(it);
+    }
+
+    if (state.sort === "title") {
+      visible.sort((a, b) => state.sortDir * a.title.localeCompare(b.title));
+    } else if (state.sort === "track") {
+      visible.sort((a, b) => state.sortDir * (a.track.localeCompare(b.track) || a.idx - b.idx));
+    } else {
+      visible.sort((a, b) => a.idx - b.idx);
+    }
+    listEl.append(...visible.map((v) => v.el));
+
+    countEl.textContent = `${visible.length}/${items.length}`;
+    emptyEl.hidden = visible.length > 0;
+    updateControls();
+  };
+
+  const hydrate = (data) => {
+    loadErr.hidden = true;
+    items = data.map(normalize);
+
+    const counts = new Map();
+    const labels = new Map();
+    for (const it of items) {
+      for (const kw of it.kws) {
+        counts.set(kw.key, (counts.get(kw.key) || 0) + 1);
+        if (!labels.has(kw.key)) labels.set(kw.key, kw.label.toLowerCase());
+      }
+    }
+    kwStats = [...counts.entries()]
+      .map(([key, count]) => ({ key, label: labels.get(key), count }))
+      .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+
+    const nArt = items.filter((i) => i.track === "Artwork").length;
+    const nPap = items.filter((i) => i.track === "Paper").length;
+    const nVid = items.filter((i) => i.hasVideo).length;
+    const nSite = items.filter((i) => i.hasSite).length;
+    $('[data-track="all"]').textContent = `all(${items.length})`;
+    $('[data-track="Artwork"]').textContent = `artwork(${nArt})`;
+    $('[data-track="Paper"]').textContent = `paper(${nPap})`;
+    $('[data-flag="video"]').textContent = `video(${nVid})`;
+    $('[data-flag="site"]').textContent = `site(${nSite})`;
+
+    listEl.replaceChildren(...items.map(buildItemEl));
+
+    if (mediaObserver) mediaObserver.disconnect();
+    if ("IntersectionObserver" in window) {
+      const byEl = new Map(items.map((it) => [it.el, it]));
+      mediaObserver = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            const it = byEl.get(e.target);
+            if (!it) continue;
+            if (e.isIntersecting) mountMedia(it);
+            else unmountMedia(it);
+          }
+        },
+        { rootMargin: "350px 0px" }
+      );
+      for (const it of items) {
+        if (it.mediaImg) mediaObserver.observe(it.el);
+      }
+    } else {
+      for (const it of items) mountMedia(it);
+    }
+
+    renderKwBar();
+    apply();
+  };
+
+  qEl.addEventListener("input", () => {
+    state.q = qEl.value;
+    apply();
+  });
+
+  $$("[data-track]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.track = b.dataset.track;
+      apply();
+    })
+  );
+
+  $$("[data-flag]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const f = b.dataset.flag;
+      if (state.flags.has(f)) state.flags.delete(f);
+      else state.flags.add(f);
+      apply();
+    })
+  );
+
+  $$("[data-sort]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const s = b.dataset.sort;
+      if (s === "default") {
+        state.sort = "default";
+        state.sortDir = 1;
+      } else if (state.sort === s) {
+        state.sortDir *= -1;
+      } else {
+        state.sort = s;
+        state.sortDir = 1;
+      }
+      apply();
+    })
+  );
+
+  btnReset.addEventListener("click", () => {
+    state.q = "";
+    qEl.value = "";
+    state.track = "all";
+    state.flags.clear();
+    state.kws.clear();
+    state.author = "";
+    state.sort = "default";
+    state.sortDir = 1;
+    renderKwBar();
+    apply();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== qEl) {
+      e.preventDefault();
+      qEl.focus();
+      qEl.select();
+    } else if (e.key === "Escape" && document.activeElement === qEl) {
+      if (qEl.value) {
+        qEl.value = "";
+        state.q = "";
+        apply();
+      } else {
+        qEl.blur();
+      }
+    }
+  });
+
+  fetch(DATA_URL)
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
+    .then(hydrate)
+    .catch((err) => {
+      countEl.textContent = "0/0";
+      const fileInput = el("input", {
+        type: "file",
+        accept: ".json,application/json",
+        onchange: async () => {
+          const f = fileInput.files?.[0];
+          if (!f) return;
+          try {
+            hydrate(JSON.parse(await f.text()));
+          } catch (parseErr) {
+            loadErr.textContent = `invalid json: ${parseErr.message}`;
+          }
+        },
+      });
+      loadErr.replaceChildren(
+        `failed to load ${DATA_URL} (${err.message}). serve over http (e.g. python3 -m http.server) or select json: `,
+        fileInput
+      );
+      loadErr.hidden = false;
+    });
+})();
+</script>
+</body>
+</html>
