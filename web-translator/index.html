@@ -128,10 +128,19 @@
       const statusText = document.getElementById("status");
       const transcriptBox = document.getElementById("transcript-box");
 
+      const MAX_OVERLAY_CHARS = 2000;
+
       let recognition = null;
       let isTranscribing = false;
       let openai = null;
-      let overlayIframeDoc = null;
+      let overlayWin = null;
+      let overlayStreamEl = null;
+      let overlayTextEl = null;
+      let overlayCursorEl = null;
+      let translatedEntries = [];
+      let clearGeneration = 0;
+      let pendingTranslations = 0;
+      let isCapturingSource = false;
 
       // 1. Load & Save API Key in LocalStorage
       apiKeyInput.value = localStorage.getItem("openai_api_key") || "";
@@ -174,7 +183,62 @@
       }
 
       // 3. UI & Overlay Sync Helpers
+      function getOverlayText() {
+        const joined = translatedEntries
+          .map((entry) => entry.text)
+          .filter(Boolean)
+          .join(" ");
+        if (joined.length <= MAX_OVERLAY_CHARS) return joined;
+
+        const slice = joined.slice(-MAX_OVERLAY_CHARS);
+        const charBeforeSlice = joined[joined.length - MAX_OVERLAY_CHARS - 1];
+        const firstSpace = slice.indexOf(" ");
+        if (charBeforeSlice !== " " && firstSpace > 0 && firstSpace < 30) {
+          return slice.slice(firstSpace + 1);
+        }
+        return slice.trimStart();
+      }
+
+      function pruneTranslatedEntries() {
+        let totalLen = 0;
+        for (const entry of translatedEntries) {
+          if (entry.text) totalLen += entry.text.length + 1;
+        }
+        while (
+          translatedEntries.length > 1 &&
+          translatedEntries[0].text !== null &&
+          totalLen - (translatedEntries[0].text.length + 1) > MAX_OVERLAY_CHARS + 200
+        ) {
+          const removed = translatedEntries.shift();
+          if (removed.text) totalLen -= removed.text.length + 1;
+        }
+      }
+
+      function scrollOverlayToBottom() {
+        if (!overlayStreamEl) return;
+        overlayStreamEl.scrollTop = overlayStreamEl.scrollHeight;
+        if (overlayWin && !overlayWin.closed) {
+          overlayWin.requestAnimationFrame(() => {
+            if (overlayStreamEl) overlayStreamEl.scrollTop = overlayStreamEl.scrollHeight;
+          });
+        }
+      }
+
+      function renderOverlay() {
+        if (!overlayTextEl || !overlayCursorEl) return;
+        overlayTextEl.textContent = getOverlayText();
+        overlayCursorEl.classList.toggle("active", isCapturingSource || pendingTranslations > 0);
+        scrollOverlayToBottom();
+      }
+
+      function syncOverlayCursor() {
+        if (!overlayCursorEl) return;
+        overlayCursorEl.classList.toggle("active", isCapturingSource || pendingTranslations > 0);
+        scrollOverlayToBottom();
+      }
+
       function addFinishedSentence(originalText) {
+        const gen = clearGeneration;
         const id = "sent-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
         const html = `
         <div class="orig">${escapeHtml(originalText)}</div>
@@ -188,39 +252,32 @@
         finalContainer.appendChild(el);
         scrollToBottom(transcriptBox);
 
-        // Add to Popout Overlay Iframe (if open)
-        if (overlayIframeDoc) {
-          const pipEl = overlayIframeDoc.createElement("div");
-          pipEl.className = "sentence-pair";
-          pipEl.innerHTML = html;
-          overlayIframeDoc.getElementById("final-container").appendChild(pipEl);
-          scrollToBottom(overlayIframeDoc.scrollingElement || overlayIframeDoc.body);
-        }
+        // Track ordered entry for sliding-window overlay stream
+        const entry = { text: null };
+        translatedEntries.push(entry);
+        pendingTranslations++;
+        syncOverlayCursor();
 
         // Trigger async translation with gpt-6-luna
         translateSentence(originalText).then((translatedText) => {
+          if (gen !== clearGeneration) return;
+          pendingTranslations = Math.max(0, pendingTranslations - 1);
+
           const transNode = document.getElementById(id);
           if (transNode) transNode.textContent = translatedText;
           scrollToBottom(transcriptBox);
 
-          if (overlayIframeDoc) {
-            const pipTransNode = overlayIframeDoc.getElementById(id);
-            if (pipTransNode) pipTransNode.textContent = translatedText;
-            scrollToBottom(overlayIframeDoc.scrollingElement || overlayIframeDoc.body);
-          }
+          entry.text = translatedText.trim();
+          pruneTranslatedEntries();
+          renderOverlay();
         });
       }
 
       function updateInterim(text) {
         interimSpan.textContent = text;
         scrollToBottom(transcriptBox);
-        if (overlayIframeDoc) {
-          const pipInterim = overlayIframeDoc.getElementById("interim-span");
-          if (pipInterim) {
-            pipInterim.textContent = text;
-            scrollToBottom(overlayIframeDoc.scrollingElement || overlayIframeDoc.body);
-          }
-        }
+        isCapturingSource = text.trim().length > 0;
+        syncOverlayCursor();
       }
 
       function scrollToBottom(el) {
@@ -231,56 +288,100 @@
         return str.replace(/[&<>'"]/g, (tag) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[tag]);
       }
 
-      // 4. Popout Minimalist Iframe Overlay
+      // 4. Popout Minimalist Overlay
       pipBtn.addEventListener("click", async () => {
+        if (overlayWin && !overlayWin.closed) {
+          overlayWin.close();
+        }
+
         let win;
         try {
-          // Use Chrome's Document Picture-in-Picture API for a true borderless "Always-on-Top" window
+          // Use Chrome's Document Picture-in-Picture API for a minimal always-on-top window
           if ("documentPictureInPicture" in window) {
-            win = await window.documentPictureInPicture.requestWindow({ width: 550, height: 220 });
+            win = await window.documentPictureInPicture.requestWindow({
+              width: 460,
+              height: 140,
+              disallowReturnToOpener: true,
+            });
           } else {
             // Fallback to minimal popup shell
-            win = window.open("", "TranslatorOverlay", "width=550,height=220,menubar=no,toolbar=no,location=no,status=no");
+            win = window.open(
+              "",
+              "TranslatorOverlay",
+              "popup=yes,width=460,height=140,menubar=no,toolbar=no,location=no,status=no,scrollbars=no,resizable=yes"
+            );
           }
         } catch (e) {
           console.error("Popup failed:", e);
           return;
         }
 
-        win.document.title = "Live Subtitles";
-        win.document.body.style.cssText = "margin:0; padding:0; overflow:hidden; background:#111; height:100vh; width:100vw;";
+        if (!win) return;
 
-        // Create the iframe inside the minimalist shell
-        const iframe = win.document.createElement("iframe");
-        iframe.style.cssText = "width:100%; height:100%; border:none; display:block;";
-        win.document.body.appendChild(iframe);
-
-        overlayIframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-        overlayIframeDoc.open();
-        overlayIframeDoc.write(`
-        <!DOCTYPE html>
-        <html>
-        <head>
+        win.document.title = "Live";
+        win.document.head.innerHTML = `
           <style>
-            body { font-family: system-ui, sans-serif; background: #121212; color: #fff; margin: 0; padding: 12px; overflow-y: auto; line-height: 1.4; }
-            .sentence-pair { margin-bottom: 10px; border-bottom: 1px solid #2a2a2a; padding-bottom: 6px; }
-            .orig { color: #999; font-size: 0.82rem; }
-            .trans { color: #58a6ff; font-weight: 600; font-size: 1.05rem; margin-top: 2px; }
-            .interim { color: #777; font-style: italic; font-size: 0.9rem; padding-top: 4px; }
+            * { box-sizing: border-box; }
+            html, body {
+              margin: 0;
+              padding: 0;
+              width: 100%;
+              height: 100%;
+              background: #111;
+              color: #f3f3f3;
+              overflow: hidden;
+              font-family: system-ui, -apple-system, sans-serif;
+            }
+            #stream {
+              width: 100%;
+              height: 100%;
+              padding: 4px 6px;
+              overflow-y: auto;
+              scrollbar-width: none;
+              font-size: 0.96rem;
+              line-height: 1.32;
+              overflow-wrap: anywhere;
+            }
+            #stream::-webkit-scrollbar { display: none; }
+            #cursor {
+              display: none;
+              width: 0.45em;
+              height: 0.95em;
+              vertical-align: -0.12em;
+              background: #58a6ff;
+              border-radius: 1px;
+            }
+            #text:not(:empty) + #cursor { margin-left: 4px; }
+            #cursor.active {
+              display: inline-block;
+              animation: blink 1s steps(1, end) infinite;
+            }
+            @keyframes blink {
+              0%, 55% { opacity: 1; }
+              56%, 100% { opacity: 0.15; }
+            }
           </style>
-        </head>
-        <body>
-          <div id="final-container">${finalContainer.innerHTML}</div>
-          <div id="interim-span" class="interim">${interimSpan.textContent}</div>
-        </body>
-        </html>
-      `);
-        overlayIframeDoc.close();
-        scrollToBottom(overlayIframeDoc.scrollingElement || overlayIframeDoc.body);
+        `;
+        win.document.body.innerHTML = `<div id="stream"><span id="text"></span><span id="cursor" aria-hidden="true"></span></div>`;
 
-        win.addEventListener("pagehide", () => {
-          overlayIframeDoc = null;
-        });
+        overlayWin = win;
+        overlayStreamEl = win.document.getElementById("stream");
+        overlayTextEl = win.document.getElementById("text");
+        overlayCursorEl = win.document.getElementById("cursor");
+
+        renderOverlay();
+
+        win.addEventListener("resize", scrollOverlayToBottom);
+        const cleanupOverlay = () => {
+          if (overlayWin === win) {
+            overlayWin = null;
+            overlayStreamEl = null;
+            overlayTextEl = null;
+            overlayCursorEl = null;
+          }
+        };
+        win.addEventListener("pagehide", cleanupOverlay);
+        win.addEventListener("beforeunload", cleanupOverlay);
       });
 
       // 5. Speech Recognition Engine
@@ -318,6 +419,7 @@
         };
 
         recognition.onend = () => {
+          updateInterim("");
           if (isTranscribing) {
             try {
               recognition.start();
@@ -344,6 +446,7 @@
       function stopTranscription() {
         isTranscribing = false;
         if (recognition) recognition.stop();
+        updateInterim("");
         startBtn.disabled = false;
         stopBtn.disabled = true;
         langSelect.disabled = false;
@@ -353,12 +456,12 @@
       stopBtn.addEventListener("click", stopTranscription);
 
       clearBtn.addEventListener("click", () => {
+        clearGeneration++;
+        pendingTranslations = 0;
+        translatedEntries = [];
         finalContainer.innerHTML = "";
         updateInterim("");
-        if (overlayIframeDoc) {
-          const pipFinal = overlayIframeDoc.getElementById("final-container");
-          if (pipFinal) pipFinal.innerHTML = "";
-        }
+        renderOverlay();
       });
     </script>
   </body>

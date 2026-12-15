@@ -10,6 +10,7 @@
 - [Synthetic Memory](./synthetic-memory/simulation-01.md)
 - [Thank You](./thank-you/)
 - [TMG 30](./tmg-30/)
+- [TMG UROP Holiday Reading 2026](./holiday-reading-list/2026.html)
 - [TMG UROP posting](./tmg-urop/)
 - [TMG UROP Proposal Writeup Guide](./tmg-urop/official-proposal-writeup-guide-IAP.md)
 - [Trip Reports: 2026 CVPR](./trip-reports/2026-cvpr/)
