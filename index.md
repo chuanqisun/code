@@ -47,10 +47,11 @@
 - [Pointer Debugger](./pointer-debugger/)
 - [QR code generator](./qr-code-generator/)
 - [Scale meter](./scale-meter/)
-- [Social Media Crawler](./social-media-crawler/) programmatic content download #tool
+- [Social Media Crawler](./social-media-crawler/) programmatic content download
 - [Spectrogram Recorder](./spectrogram-recorder/)
 - [Subtitle Editor](./subtitle-editor/)
 - [Tax estimator](https://chuanqisun.github.io/tax/)
+- [Triage](https://chuanqisun.github.io/triage/) Microsoft To-do speed run
 - [Type bundler](./type-bundler/)
 - [Upstream](https://github.com/chuanqisun/upstream) local-first client for GitHub Projects
 - [Webcam](./webcam/)
