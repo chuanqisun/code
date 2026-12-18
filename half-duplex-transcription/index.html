@@ -192,6 +192,7 @@
 
       const SAMPLE_RATE = 16000;
       const PCM_BUFFER_FRAMES = 4096;
+      const OPUS_BITRATE = 24000;
       const WEBM_TIMESLICE_MS = 250;
       const METRICS_TICK_MS = 100;
       const STORAGE_PREFIX = "stt_cfg_";
@@ -205,6 +206,8 @@
       const GROQ_MODEL = "whisper-large-v3-turbo";
       const MAI_LIVE_MODEL = "mai-transcribe-2-streaming";
       const MAI_BATCH_MODEL = "MAI-Transcribe-2.5";
+      const XAI_API = "api.grok.com";
+      const XAI_STT_MODEL = "grok-voice-transcribe-2.0";
       const TRANSCRIBE_PATH = "/speechtotext/transcriptions:transcribe";
       const SPEECH_SDK_URL = "https://esm.sh/microsoft-cognitiveservices-speech-sdk@1.52.0";
       const PROVIDER_GROUPS = [
@@ -233,6 +236,67 @@
         width: "240px",
         required: true,
       };
+
+      const supportsWebmOpus = typeof MediaRecorder === "function" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus");
+      let opusSampleRate = null; // populated asynchronously if WebCodecs AudioEncoder supports raw Opus
+
+      const xaiLiveEncodingField = {
+        id: "encoding",
+        label: "Encoding",
+        type: "select",
+        default: "pcm",
+        options: [{ value: "pcm", label: "PCM 16kHz" }],
+      };
+
+      const xaiRestEncodingField = {
+        id: "encoding",
+        label: "Encoding",
+        type: "select",
+        default: "pcm",
+        options: [
+          { value: "pcm", label: "PCM 16kHz" },
+          ...(supportsWebmOpus ? [{ value: "webm", label: "WebM (Opus)" }] : []),
+        ],
+      };
+
+      const XAI_COMMON_FIELDS = [
+        { id: "key", label: "API Key", type: "password", placeholder: "xai-...", width: "220px", required: true },
+        {
+          id: "format",
+          label: "Format (ITN)",
+          type: "select",
+          default: "false",
+          options: [
+            { value: "false", label: "Disabled" },
+            { value: "true", label: "Enabled (needs lang)" },
+          ],
+        },
+        {
+          id: "diarize",
+          label: "Diarization",
+          type: "select",
+          default: "false",
+          options: [
+            { value: "false", label: "Disabled" },
+            { value: "true", label: "Enabled" },
+          ],
+        },
+        {
+          id: "fillerWords",
+          label: "Fillers",
+          type: "select",
+          default: "false",
+          options: [
+            { value: "false", label: "Remove" },
+            { value: "true", label: "Keep" },
+          ],
+        },
+        { id: "language", label: "Language", type: "text", placeholder: "Auto (e.g. en)", width: "110px" },
+        { id: "keyterms", label: "Keyterms", type: "text", placeholder: "Comma-separated terms...", width: "180px" },
+      ];
+
+      const validateXaiConfig = ({ format, language }) =>
+        format === "true" && !language?.trim() ? "Language is required when Format (ITN) is enabled." : null;
 
       const providers = {
         // Gemini Live API over raw WebSocket with manual VAD commit (activityStart / activityEnd).
@@ -564,6 +628,51 @@
           fileFieldName: "file",
           parseResponse: (data) => data.text || JSON.stringify(data, null, 2),
         },
+
+        // xAI Speech-to-Text Live over raw binary WebSocket. Browsers authenticate via an ephemeral
+        // client secret (POST /v1/realtime/client_secrets) sent in Sec-WebSocket-Protocol: xai-client-secret.<token>.
+        // Docs: ./xai.md
+        xai_stt_live: {
+          id: "xai_stt_live",
+          group: "live",
+          name: `xai/${XAI_STT_MODEL}`,
+          audioFormat: ({ encoding }) => (encoding === "opus" && opusSampleRate ? "opus" : "pcm"),
+          fields: [
+            XAI_COMMON_FIELDS[0],
+            xaiLiveEncodingField,
+            {
+              id: "smartTurn",
+              label: "Smart Turn",
+              type: "select",
+              default: "",
+              options: [
+                { value: "", label: "Off (VAD)" },
+                { value: "0.5", label: "0.5 (Balanced)" },
+                { value: "0.7", label: "0.7 (Conservative)" },
+                { value: "0.9", label: "0.9 (Strict)" },
+              ],
+            },
+            ...XAI_COMMON_FIELDS.slice(1),
+          ],
+          validate: validateXaiConfig,
+          transcribe: xaiLiveTranscribe,
+        },
+
+        // xAI Speech-to-Text REST with HTTP half-duplex multipart streaming (raw 16 kHz PCM16 or WebM/Opus).
+        // Docs: ./xai.md
+        xai_stt: {
+          id: "xai_stt",
+          group: "rest",
+          name: `xai/${XAI_STT_MODEL}`,
+          audioFormat: ({ encoding }) => (encoding === "webm" && supportsWebmOpus ? "webm" : "pcm"),
+          fields: [XAI_COMMON_FIELDS[0], xaiRestEncodingField, ...XAI_COMMON_FIELDS.slice(1)],
+          validate: validateXaiConfig,
+          url: () => `https://${XAI_API}/v1/stt`,
+          headers: ({ key }) => ({ Authorization: `Bearer ${key.trim()}` }),
+          formFields: buildXaiSttFields,
+          fileFieldName: "file",
+          parseResponse: parseXaiSttResponse,
+        },
       };
 
       // ───────────────────────── State & DOM ─────────────────────────
@@ -600,6 +709,12 @@
 
       providerSelect.value = currentProvider.id;
       renderCredentials();
+      detectRawOpusSupport().then((rate) => {
+        if (!rate) return;
+        opusSampleRate = rate;
+        xaiLiveEncodingField.options.push({ value: "opus", label: "Opus (raw)" });
+        if (currentProvider.id === "xai_stt_live") renderCredentials();
+      });
 
       providerSelect.onchange = ({ target }) => {
         currentProvider = providers[target.value];
@@ -624,7 +739,8 @@
 
         try {
           micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          recorder = createRecorder(currentProvider.audioFormat);
+          const format = typeof currentProvider.audioFormat === "function" ? currentProvider.audioFormat(config) : currentProvider.audioFormat;
+          recorder = createRecorder(format);
           recordedChunks = [];
           metrics = createMetrics("recording");
           startMetricsInterval();
@@ -706,7 +822,7 @@
         try {
           let text;
           if (currentProvider.transcribe) {
-            text = await currentProvider.transcribe(config, audioStream, setOutput);
+            text = await currentProvider.transcribe(config, audioStream, setOutput, recorder);
           } else {
             const { url, headers, body } = buildRequest(currentProvider, config, audioStream, recorder);
             const resp = await fetch(url, { method: "POST", headers, body: body.pipeThrough(meterStream()), duplex: "half" });
@@ -786,6 +902,7 @@
             input.dataset.fieldId = field.id;
             if (field.width) input.style.width = field.width;
             input.value = localStorage.getItem(storageKey(field.id)) ?? field.default ?? "";
+            if (field.type === "select" && input.selectedIndex === -1) input.value = field.default ?? "";
 
             const persist = () => localStorage.setItem(storageKey(field.id), input.value);
             input.oninput = input.onchange = persist;
@@ -830,9 +947,10 @@
         return Object.fromEntries([...credentials.querySelectorAll("input, select, textarea")].map((el) => [el.dataset.fieldId, el.value]));
       }
 
-      function validateConfig({ fields, name }, config) {
+      function validateConfig({ fields, name, validate }, config) {
         const missing = fields.find((f) => f.required && !config[f.id]?.trim());
-        return missing ? `${missing.label} is required for ${name}.` : null;
+        if (missing) return `${missing.label} is required for ${name}.`;
+        return validate?.(config) ?? null;
       }
 
       function normalizeEndpoint(endpoint = "") {
@@ -1382,6 +1500,185 @@
           .join("\n");
       }
 
+      // xAI Speech-to-Text Live over raw binary WebSocket (wss://api.grok.com/v1/stt).
+      // Docs: ./xai.md
+      async function xaiLiveTranscribe(config, audioStream, onPartial, recorderInfo) {
+        const key = config.key.trim();
+        const diarizeEnabled = config.diarize === "true";
+        const isOpus = recorderInfo ? recorderInfo.ext === "opus" : config.encoding === "opus";
+
+        let token = key;
+        if (!key.startsWith("xai-realtime-client-secret-")) {
+          metrics.state = "fetching token";
+          const tokenResp = await fetch(`https://${XAI_API}/v1/realtime/client_secrets`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ expires_after: { seconds: 300 } }),
+          });
+          if (!tokenResp.ok) throw new Error(`Token HTTP ${tokenResp.status}: ${await tokenResp.text()}`);
+          const data = await tokenResp.json();
+          token = data.value;
+          if (!token) throw new Error("Token response missing value");
+        }
+
+        const params = new URLSearchParams({
+          model: XAI_STT_MODEL,
+          encoding: isOpus ? "opus" : "pcm",
+          interim_results: "true",
+        });
+        if (!isOpus) params.set("sample_rate", String(SAMPLE_RATE));
+        if (config.language?.trim()) params.set("language", config.language.trim());
+        if (config.format === "true" && config.language?.trim()) params.set("format", "true");
+        if (diarizeEnabled) params.set("diarize", "true");
+        if (config.fillerWords === "true") params.set("filler_words", "true");
+        if (config.smartTurn) {
+          params.set("smart_turn", config.smartTurn);
+          params.set("smart_turn_timeout", "3000");
+        }
+        for (const term of parseCsvList(config.keyterms)) params.append("keyterm", term);
+
+        metrics.state = "connecting";
+        const ws = new WebSocket(`wss://${XAI_API}/v1/stt?${params}`, [`xai-client-secret.${token}`]);
+
+        let resolveCreated;
+        const createdReady = new Promise((r) => (resolveCreated = r));
+
+        // Resolves with final transcript on transcript.done; rejects on error / premature close.
+        const result = new Promise((resolve, reject) => {
+          const utterances = []; // completed speech_final=true utterances: { text, words }
+          let currentChunks = []; // locked chunk-final (is_final=true, speech_final=false) chunks
+          let interim = null; // mutable interim (is_final=false)
+          let settled = false;
+
+          const renderSegments = (includeInterim) => {
+            const parts = [...utterances, ...currentChunks, ...(includeInterim && interim ? [interim] : [])];
+            if (diarizeEnabled) {
+              const allWords = parts.flatMap((p) => p.words ?? []);
+              if (allWords.some((w) => w.speaker != null)) {
+                const formatted = formatXaiDiarizedWords(allWords);
+                if (formatted) return formatted;
+              }
+            }
+            return parts
+              .map((p) => p.text?.trim())
+              .filter(Boolean)
+              .join(" ");
+          };
+
+          const show = () => onPartial(renderSegments(true));
+
+          ws.onmessage = ({ data }) => {
+            const msg = JSON.parse(data);
+            switch (msg.type) {
+              case "transcript.created":
+                resolveCreated();
+                break;
+              case "transcript.partial": {
+                const entry = { text: msg.text ?? "", words: Array.isArray(msg.words) ? msg.words : [] };
+                if (!msg.is_final) {
+                  interim = entry;
+                } else if (msg.speech_final) {
+                  interim = null;
+                  currentChunks = [];
+                  if (entry.text.trim() || entry.words.length) utterances.push(entry);
+                } else {
+                  interim = null;
+                  if (entry.text.trim() || entry.words.length) currentChunks.push(entry);
+                }
+                show();
+                break;
+              }
+              case "transcript.done": {
+                settled = true;
+                metrics.resultTime = Date.now(); // Stop→Result ends here
+                let finalText;
+                if (diarizeEnabled && msg.words?.some((w) => w.speaker != null)) {
+                  finalText = formatXaiDiarizedWords(msg.words);
+                } else if (msg.text?.trim()) {
+                  finalText = msg.text.trim();
+                } else {
+                  finalText = renderSegments(false);
+                }
+                resolve(finalText);
+                break;
+              }
+              case "error":
+                settled = true;
+                reject(new Error(msg.message ?? JSON.stringify(msg)));
+                break;
+            }
+          };
+          ws.onerror = () => {
+            if (!settled) reject(new Error("WebSocket error"));
+          };
+          ws.onclose = (e) => {
+            if (!settled) reject(new Error(`WebSocket closed before result (${e.code}${e.reason ? " " + e.reason : ""})`));
+          };
+        });
+        result.catch(() => {}); // avoid unhandled-rejection noise; awaited below
+
+        try {
+          await Promise.race([createdReady, result]);
+
+          metrics.state = "streaming";
+          let sent = 0;
+          for await (const chunk of audioStream) {
+            if (ws.readyState !== WebSocket.OPEN) break;
+            if (!chunk.byteLength) continue;
+            ws.send(chunk); // raw binary PCM16 frame (no base64)
+            metrics.transmitted += chunk.byteLength;
+            sent += chunk.byteLength;
+          }
+          if (ws.readyState !== WebSocket.OPEN) return await result;
+          if (!sent) throw new Error("No audio recorded");
+
+          ws.send(JSON.stringify({ type: "audio.done" }));
+          metrics.state = "committed, awaiting transcript";
+          return await result;
+        } finally {
+          ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+          if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close();
+        }
+      }
+
+      // xAI Speech-to-Text REST multipart fields (POST /v1/stt).
+      // All option fields precede `file` so streamable half-duplex uploads work cleanly.
+      // Docs: ./xai.md
+      function buildXaiSttFields(config, recorderInfo) {
+        const isRawPcm = recorderInfo ? recorderInfo.ext === "pcm" : config.encoding !== "webm";
+        const fields = [{ name: "model", value: XAI_STT_MODEL }];
+        if (isRawPcm) {
+          fields.push({ name: "audio_format", value: "pcm" }, { name: "sample_rate", value: String(SAMPLE_RATE) });
+        }
+        if (config.language?.trim()) fields.push({ name: "language", value: config.language.trim() });
+        if (config.format === "true" && config.language?.trim()) fields.push({ name: "format", value: "true" });
+        if (config.diarize === "true") fields.push({ name: "diarize", value: "true" });
+        if (config.fillerWords === "true") fields.push({ name: "filler_words", value: "true" });
+        for (const term of parseCsvList(config.keyterms)) fields.push({ name: "keyterm", value: term });
+        return fields;
+      }
+
+      function parseXaiSttResponse(data, config) {
+        if (config?.diarize === "true" && data?.words?.some((w) => w.speaker != null)) {
+          const formatted = formatXaiDiarizedWords(data.words);
+          if (formatted) return formatted;
+        }
+        return typeof data?.text === "string" ? data.text : JSON.stringify(data, null, 2);
+      }
+
+      function formatXaiDiarizedWords(words = []) {
+        const turns = [];
+        for (const w of words) {
+          const text = w.text?.trim();
+          if (!text) continue;
+          const speaker = w.speaker != null ? `Speaker ${w.speaker}` : "Unknown";
+          const prev = turns[turns.length - 1];
+          if (prev && prev.speaker === speaker) prev.texts.push(text);
+          else turns.push({ speaker, texts: [text] });
+        }
+        return turns.map((t) => `[${t.speaker}]: ${t.texts.join(" ")}`).join("\n");
+      }
+
       // MAI-Transcribe-2-Streaming via the Azure Speech SDK (continuous recognition from a push stream).
       // Closing the push stream acts as the commit: the service finalizes, then fires sessionStopped.
       // Docs: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe-2-streaming-speech-sdk?pivots=programming-language-javascript
@@ -1483,7 +1780,7 @@
           headers: { ...provider.headers(config), "Content-Type": `multipart/form-data; boundary=${boundary}` },
           body: buildMultipartStream({
             boundary,
-            fields: provider.formFields(config),
+            fields: provider.formFields(config, recorderInfo),
             file: { name: provider.fileFieldName, filename: `audio.${ext}`, contentType: mimeType },
             audioStream,
           }),
@@ -1569,9 +1866,96 @@
 
       // ───────────────────────── Recorders ─────────────────────────
 
+      async function detectRawOpusSupport() {
+        if (typeof AudioEncoder !== "function" || typeof AudioData !== "function") return null;
+        for (const sampleRate of [SAMPLE_RATE, 48000]) {
+          try {
+            const { supported } = await AudioEncoder.isConfigSupported({
+              codec: "opus",
+              sampleRate,
+              numberOfChannels: 1,
+              bitrate: OPUS_BITRATE,
+            });
+            if (supported) return sampleRate;
+          } catch {}
+        }
+        return null;
+      }
+
       function createRecorder(format) {
+        if (format === "opus") return new OpusRecorder();
         if (format === "pcm") return new WavRecorder({ header: false });
         return format === "wav" ? new WavRecorder() : new WebmRecorder();
+      }
+
+      // Raw Opus packet recorder via WebCodecs AudioEncoder. Emits exactly one raw Opus packet
+      // per chunk (no Ogg/WebM container) for protocols like xAI wss://api.grok.com/v1/stt?encoding=opus.
+      class OpusRecorder {
+        ext = "opus";
+        mimeType = "audio/opus";
+        state = "inactive";
+        onData = null;
+        onStop = null;
+
+        async start(stream) {
+          if (!opusSampleRate) throw new Error("Raw Opus encoding is not supported in this browser");
+          this.state = "recording";
+          this.timestampUs = 0;
+          this.context = new AudioContext({ sampleRate: opusSampleRate });
+          this.source = this.context.createMediaStreamSource(stream);
+          this.processor = this.context.createScriptProcessor(PCM_BUFFER_FRAMES, 1, 1);
+
+          this.encoder = new AudioEncoder({
+            output: (encoded) => {
+              const bytes = new Uint8Array(encoded.byteLength);
+              encoded.copyTo(bytes);
+              this.onData?.(bytes);
+            },
+            error: (err) => console.error("Opus encoder error:", err),
+          });
+          this.encoder.configure({
+            codec: "opus",
+            sampleRate: this.context.sampleRate,
+            numberOfChannels: 1,
+            bitrate: OPUS_BITRATE,
+          });
+
+          this.processor.onaudioprocess = ({ inputBuffer }) => {
+            if (this.state !== "recording") return;
+            const samples = new Float32Array(inputBuffer.getChannelData(0));
+            const audioData = new AudioData({
+              format: "f32",
+              sampleRate: this.context.sampleRate,
+              numberOfFrames: samples.length,
+              numberOfChannels: 1,
+              timestamp: this.timestampUs,
+              data: samples,
+            });
+            this.timestampUs += Math.round((samples.length / this.context.sampleRate) * 1e6);
+            this.encoder.encode(audioData);
+            audioData.close();
+          };
+
+          this.source.connect(this.processor);
+          this.processor.connect(this.context.destination);
+        }
+
+        async stop() {
+          if (this.state === "inactive") return;
+          this.state = "inactive";
+          this.processor.disconnect();
+          this.source.disconnect();
+          if (this.encoder?.state === "configured") {
+            await this.encoder.flush();
+            this.encoder.close();
+          }
+          if (this.context.state !== "closed") await this.context.close();
+          this.onStop?.();
+        }
+
+        finalizeChunks(chunks) {
+          return chunks;
+        }
       }
 
       class WavRecorder {
