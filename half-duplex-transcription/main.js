@@ -1,9 +1,18 @@
+import { SAMPLE_RATE, createRecorder, detectRawOpusSupport, supportsWebmOpus } from "./audio.js";
+import {
+  buildBase64WrappedStream,
+  bytesToBase64,
+  createMultipartRequest,
+  createPushStream,
+  fetchJson,
+  normalizeEndpoint,
+  postHalfDuplexJson,
+  runWebSocketSession,
+  streamFromChunks,
+} from "./network.js";
+
 // ───────────────────────── Constants & Capabilities ─────────────────────────
 
-const SAMPLE_RATE = 16000;
-const PCM_BUFFER_FRAMES = 4096;
-const OPUS_BITRATE = 24000;
-const WEBM_TIMESLICE_MS = 250;
 const METRICS_TICK_MS = 100;
 const STORAGE_PREFIX = "stt_cfg_";
 const PROVIDER_STORAGE_KEY = "stt_selected_provider";
@@ -40,7 +49,7 @@ const UI_STATES = {
   uploading: { record: false, stop: false, submit: false, indicator: false, editable: false },
 };
 
-const supportsWebmOpus = typeof MediaRecorder === "function" && MediaRecorder.isTypeSupported("audio/webm;codecs=opus");
+const hasWebmOpus = supportsWebmOpus();
 let opusSampleRate = null; // populated asynchronously if WebCodecs AudioEncoder supports raw Opus
 
 // ───────────────────────── Field & Provider Schema ─────────────────────────
@@ -59,7 +68,7 @@ const ELEVENLABS_LANG_FIELD = textField("language", "Language", "Auto (e.g. en o
 const KEYTERMS_FIELD = textField("keyterms", "Keyterms", "Comma-separated terms...", "180px");
 
 const xaiLiveEncodingField = selectField("encoding", "Encoding", [["pcm", "PCM 16kHz"]]);
-const xaiRestEncodingField = selectField("encoding", "Encoding", [["pcm", "PCM 16kHz"], ...(supportsWebmOpus ? [["webm", "WebM (Opus)"]] : [])]);
+const xaiRestEncodingField = selectField("encoding", "Encoding", [["pcm", "PCM 16kHz"], ...(hasWebmOpus ? [["webm", "WebM (Opus)"]] : [])]);
 const XAI_COMMON_FIELDS = [
   keyField("xai-..."),
   toggleField("format", "Format (ITN)", "Disabled", "Enabled (needs lang)"),
@@ -252,7 +261,7 @@ const providers = Object.fromEntries(
     xai_stt: {
       group: "rest",
       name: `xai/${XAI_STT_MODEL}`,
-      audioFormat: ({ encoding }) => (encoding === "webm" && supportsWebmOpus ? "webm" : "pcm"),
+      audioFormat: ({ encoding }) => (encoding === "webm" && hasWebmOpus ? "webm" : "pcm"),
       fields: [XAI_COMMON_FIELDS[0], xaiRestEncodingField, ...XAI_COMMON_FIELDS.slice(1)],
       validate: validateXaiConfig,
       url: () => `https://${XAI_API}/v1/stt`,
@@ -319,7 +328,7 @@ recordBtn.onclick = async () => {
   try {
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const format = typeof currentProvider.audioFormat === "function" ? currentProvider.audioFormat(config) : currentProvider.audioFormat;
-    recorder = createRecorder(format);
+    recorder = createRecorder(format, { opusSampleRate });
     recordedChunks = [];
     metrics = createMetrics("recording");
     startMetricsInterval();
@@ -408,11 +417,14 @@ async function runTranscription(config, audioStream) {
     if (currentProvider.transcribe) {
       text = await currentProvider.transcribe(config, audioStream, setOutput, recorder);
     } else {
-      const { url, headers, body } = buildRequest(currentProvider, config, audioStream, recorder);
-      const resp = await fetch(url, { method: "POST", headers, body: body.pipeThrough(meterStream()), duplex: "half" });
-      metrics.state = "reading response";
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
-      text = currentProvider.parseResponse(await resp.json(), config);
+      const req = buildRequest(currentProvider, config, audioStream, recorder);
+      const data = await postHalfDuplexJson({
+        ...req,
+        onBytes: (bytes) => (metrics.transmitted += bytes),
+        onUploadComplete: () => (metrics.state = "upload complete, awaiting response"),
+        onHeaders: () => (metrics.state = "reading response"),
+      });
+      text = currentProvider.parseResponse(data, config);
     }
     // Realtime providers stamp resultTime when the final message arrives; HTTP ones stamp it here.
     Object.assign(metrics, { resultTime: metrics.resultTime ?? Date.now(), state: "done" });
@@ -539,93 +551,28 @@ function stopMetricsInterval() {
   }, 200);
 }
 
-function meterStream() {
-  return new TransformStream({
-    transform(chunk, ctrl) {
-      metrics.transmitted += chunk.byteLength;
-      ctrl.enqueue(chunk);
-    },
-    flush() {
-      metrics.state = "upload complete, awaiting response";
-    },
-  });
-}
-
 function fmtKB(bytes) { return (bytes / 1024).toFixed(1) + " KB"; }
 
-// ───────────────────────── Shared Protocol Utilities ─────────────────────────
+// ───────────────────────── Shared Domain Helpers ─────────────────────────
 
-async function fetchJson(url, options, label) {
-  const resp = await fetch(url, options);
-  if (!resp.ok) throw new Error(`${label} HTTP ${resp.status}: ${await resp.text()}`);
-  return resp.json();
+function runLiveWsSession(options) {
+  return runWebSocketSession({
+    ...options,
+    onState: (state) => (metrics.state = state),
+    onTx: (bytes) => (metrics.transmitted += bytes),
+    onResult: () => (metrics.resultTime = Date.now()), // Stop→Result ends here
+  });
 }
 
-// Generic WebSocket session driver shared by Gemini Live, ElevenLabs Live, and xAI Live.
-// Handles connection, ready-handshake, chunk streaming, transmitted byte metering, resultTime, and cleanup.
-async function runWebSocketSession({ url, protocols, binaryType, audioStream, onOpen, onReady, onMessage, onChunk, onEnd, onCleanup }) {
-  metrics.state = "connecting";
-  const ws = protocols ? new WebSocket(url, protocols) : new WebSocket(url);
-  if (binaryType) ws.binaryType = binaryType;
-
-  let markReady;
-  const ready = new Promise((r) => (markReady = r));
-  let settled = false;
-  let ctx;
-
-  const result = new Promise((resolve, reject) => {
-    const finish = (text) => {
-      if (settled) return;
-      settled = true;
-      metrics.resultTime = Date.now(); // Stop→Result ends here
-      resolve(text);
-    };
-    const fail = (err) => {
-      if (settled) return;
-      settled = true;
-      reject(err instanceof Error ? err : new Error(String(err)));
-    };
-    ctx = { ws, ready: () => markReady(), finish, fail };
-
-    if (onOpen) ws.onopen = () => onOpen(ctx);
-    ws.onmessage = (ev) => {
-      try {
-        onMessage(ev, ctx);
-      } catch (err) {
-        fail(err);
-      }
-    };
-    ws.onerror = () => fail("WebSocket error");
-    ws.onclose = (e) => fail(`WebSocket closed before result (${e.code}${e.reason ? " " + e.reason : ""})`);
+function buildRequest(provider, config, audioStream, recorderInfo) {
+  if (provider.buildRequest) return provider.buildRequest(config, audioStream, recorderInfo);
+  return createMultipartRequest({
+    url: provider.url(config),
+    headers: provider.headers(config),
+    fields: provider.formFields(config, recorderInfo),
+    file: { name: provider.fileFieldName, filename: `audio.${recorderInfo.ext}`, contentType: recorderInfo.mimeType },
+    audioStream,
   });
-  result.catch(() => {}); // avoid unhandled-rejection noise; awaited below
-
-  try {
-    await Promise.race([ready, result]);
-    if (settled) return await result;
-    onReady?.(ctx);
-
-    metrics.state = "streaming";
-    let sent = 0;
-    for await (const chunk of audioStream) {
-      if (settled || ws.readyState !== WebSocket.OPEN) break;
-      if (!chunk.byteLength) continue;
-      const tx = onChunk(chunk, ctx);
-      if (tx) metrics.transmitted += tx;
-      sent += chunk.byteLength;
-    }
-    if (settled || ws.readyState !== WebSocket.OPEN) return await result;
-    if (!sent) throw new Error("No audio recorded");
-
-    const tail = onEnd(ctx);
-    if (tail) metrics.transmitted += tail;
-    metrics.state = "committed, awaiting transcript";
-    return await result;
-  } finally {
-    onCleanup?.();
-    ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
-    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close();
-  }
 }
 
 // Groups consecutive word tokens by speaker into "[Speaker]: text" lines.
@@ -654,17 +601,6 @@ function parseCsvList(value = "") {
   return value.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
-function normalizeEndpoint(endpoint = "") {
-  const trimmed = endpoint.trim().replace(/\/+$/, "");
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
-
-function bytesToBase64(bytes) {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
-
 // ───────────────────────── Gemini ─────────────────────────
 
 function geminiLiveTranscribe(config, audioStream, onPartial) {
@@ -683,7 +619,6 @@ function geminiLiveTranscribe(config, audioStream, onPartial) {
     },
   };
 
-  const decoder = new TextDecoder();
   const finals = [];
   let smartText = "";
   let partial = "";
@@ -694,17 +629,16 @@ function geminiLiveTranscribe(config, audioStream, onPartial) {
   const currentFinal = () => (isSmart ? smartText : finals.join(" "));
   const show = () => onPartial((isSmart ? [smartText, partial] : [...finals, partial]).filter(Boolean).join(" "));
 
-  return runWebSocketSession({
+  return runLiveWsSession({
     url: `wss://${GEMINI_API}/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(config.key.trim())}`,
     binaryType: "arraybuffer",
     audioStream,
-    onOpen: ({ ws }) => {
+    onOpen: ({ sendJson }) => {
       metrics.state = "configuring session";
-      ws.send(JSON.stringify(setupMessage));
+      sendJson(setupMessage);
     },
-    onReady: ({ ws }) => ws.send(JSON.stringify({ realtimeInput: { activityStart: {} } })),
-    onMessage: ({ data }, { ready, finish, fail }) => {
-      const msg = JSON.parse(typeof data === "string" ? data : decoder.decode(data));
+    onReady: ({ sendJson }) => sendJson({ realtimeInput: { activityStart: {} } }),
+    onMessage: (msg, { ready, finish, fail }) => {
       if (msg.error) return fail(msg.error.message ?? JSON.stringify(msg.error));
       if ("setupComplete" in msg) return ready();
 
@@ -724,13 +658,13 @@ function geminiLiveTranscribe(config, audioStream, onPartial) {
       if (commitSent && sc.generationComplete) gotGenComplete = true;
       if (commitSent && (sc.turnComplete || (gotFinal && gotGenComplete))) return finish(currentFinal());
     },
-    onChunk: (chunk, { ws }) => {
-      ws.send(JSON.stringify({ realtimeInput: { audio: { data: bytesToBase64(chunk), mimeType: `audio/pcm;rate=${SAMPLE_RATE}` } } }));
+    onChunk: (chunk, { sendJson }) => {
+      sendJson({ realtimeInput: { audio: { data: bytesToBase64(chunk), mimeType: `audio/pcm;rate=${SAMPLE_RATE}` } } });
       return chunk.byteLength;
     },
-    onEnd: ({ ws }) => {
+    onEnd: ({ sendJson }) => {
       commitSent = true;
-      ws.send(JSON.stringify({ realtimeInput: { activityEnd: {} } }));
+      sendJson({ realtimeInput: { activityEnd: {} } });
     },
   });
 }
@@ -757,7 +691,11 @@ function buildGeminiTranscribeRequest(config, audioStream, { mimeType }) {
   return {
     url: `https://${GEMINI_API}/v1beta/interactions`,
     headers: { "x-goog-api-key": config.key.trim(), "Content-Type": "application/json" },
-    body: buildGeminiJsonStream({ model: GEMINI_TRANSCRIBE_MODEL, mimeType, generationConfig, audioStream }),
+    body: buildBase64WrappedStream({
+      preamble: `{"model":${JSON.stringify(GEMINI_TRANSCRIBE_MODEL)},"input":[{"type":"audio","mime_type":${JSON.stringify(mimeType)},"data":"`,
+      epilogue: generationConfig ? `"}],"generation_config":${JSON.stringify(generationConfig)}}` : `"}]}`,
+      audioStream,
+    }),
   };
 }
 
@@ -790,7 +728,7 @@ async function elevenLabsLiveTranscribe(config, audioStream, onPartial) {
   const { token } = await fetchJson(
     `https://${ELEVENLABS_API}/v1/single-use-token/realtime_scribe`,
     { method: "POST", headers: { "xi-api-key": config.key.trim() } },
-    "Token",
+    { label: "Token" },
   );
 
   const params = new URLSearchParams({
@@ -843,16 +781,15 @@ async function elevenLabsLiveTranscribe(config, audioStream, onPartial) {
   };
 
   const show = () => onPartial(render(true));
-  const sendChunk = (ws, bytes, commit) => {
-    ws.send(JSON.stringify({ message_type: "input_audio_chunk", audio_base_64: bytesToBase64(bytes), commit, sample_rate: SAMPLE_RATE }));
+  const sendChunk = (sendJson, bytes, commit) => {
+    sendJson({ message_type: "input_audio_chunk", audio_base_64: bytesToBase64(bytes), commit, sample_rate: SAMPLE_RATE });
     return bytes.byteLength;
   };
 
-  return runWebSocketSession({
+  return runLiveWsSession({
     url: `wss://${ELEVENLABS_API}/v1/speech-to-text/realtime?${params}`,
     audioStream,
-    onMessage: ({ data }, { ready, finish, fail }) => {
-      const msg = JSON.parse(data);
+    onMessage: (msg, { ready, finish, fail }) => {
       switch (msg.message_type) {
         case "session_started":
           return ready();
@@ -905,12 +842,12 @@ async function elevenLabsLiveTranscribe(config, audioStream, onPartial) {
       }
     },
     // Hold back one chunk so the final chunk carries commit:true directly when the stream ends.
-    onChunk: (chunk, { ws }) => {
-      const tx = held ? sendChunk(ws, held, false) : 0;
+    onChunk: (chunk, { sendJson }) => {
+      const tx = held ? sendChunk(sendJson, held, false) : 0;
       held = chunk;
       return tx;
     },
-    onEnd: ({ ws, finish }) => {
+    onEnd: ({ sendJson, finish }) => {
       commitSent = true;
       // In auto-commit modes (turn_prediction / vad), trailing silence may not emit another commit.
       if (commitStrategy !== "manual") {
@@ -918,7 +855,7 @@ async function elevenLabsLiveTranscribe(config, audioStream, onPartial) {
         const alreadyDone = !partialText.trim() && !pendingDiarize && segments.some(Boolean);
         settleTimer = setTimeout(() => finish(render(!alreadyDone)), alreadyDone ? 300 : 2000);
       }
-      return sendChunk(ws, held, true);
+      return sendChunk(sendJson, held, true);
     },
     onCleanup: () => clearTimeout(settleTimer),
   });
@@ -986,7 +923,7 @@ async function xaiLiveTranscribe(config, audioStream, onPartial, recorderInfo) {
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ expires_after: { seconds: 300 } }),
       },
-      "Token",
+      { label: "Token" },
     );
     if (!data.value) throw new Error("Token response missing value");
     token = data.value;
@@ -1011,12 +948,11 @@ async function xaiLiveTranscribe(config, audioStream, onPartial, recorderInfo) {
     return diarized || parts.map((p) => p.text?.trim()).filter(Boolean).join(" ");
   };
 
-  return runWebSocketSession({
+  return runLiveWsSession({
     url: `wss://${XAI_API}/v1/stt?${params}`,
     protocols: [`xai-client-secret.${token}`],
     audioStream,
-    onMessage: ({ data }, { ready, finish, fail }) => {
-      const msg = JSON.parse(data);
+    onMessage: (msg, { ready, finish, fail }) => {
       switch (msg.type) {
         case "transcript.created":
           return ready();
@@ -1043,7 +979,7 @@ async function xaiLiveTranscribe(config, audioStream, onPartial, recorderInfo) {
       ws.send(chunk); // raw binary PCM16 or raw Opus packet (no base64)
       return chunk.byteLength;
     },
-    onEnd: ({ ws }) => ws.send(JSON.stringify({ type: "audio.done" })),
+    onEnd: ({ sendJson }) => sendJson({ type: "audio.done" }),
   });
 }
 
@@ -1143,259 +1079,4 @@ function parseAzureSpeechResponse(data) {
   }
   const texts = (combinedPhrases.length ? combinedPhrases : phrases).map((p) => p.text).filter(Boolean);
   return texts.length ? texts.join(" ") : typeof data === "string" ? data : JSON.stringify(data, null, 2);
-}
-
-// ───────────────────────── Request & Stream Builders ─────────────────────────
-
-function buildRequest(provider, config, audioStream, recorderInfo) {
-  if (provider.buildRequest) return provider.buildRequest(config, audioStream, recorderInfo);
-  const { ext, mimeType } = recorderInfo;
-  const boundary = "----FormBoundary" + Math.random().toString(36).slice(2);
-  return {
-    url: provider.url(config),
-    headers: { ...provider.headers(config), "Content-Type": `multipart/form-data; boundary=${boundary}` },
-    body: buildMultipartStream({
-      boundary,
-      fields: provider.formFields(config, recorderInfo),
-      file: { name: provider.fileFieldName, filename: `audio.${ext}`, contentType: mimeType },
-      audioStream,
-    }),
-  };
-}
-
-// Streams a Gemini Interactions JSON payload with inline base64 audio chunks (aligned to 3-byte boundaries).
-function buildGeminiJsonStream({ model, mimeType, generationConfig, audioStream }) {
-  const encoder = new TextEncoder();
-  const preamble = encoder.encode(`{"model":${JSON.stringify(model)},"input":[{"type":"audio","mime_type":${JSON.stringify(mimeType)},"data":"`);
-  const epilogue = encoder.encode(generationConfig ? `"}],"generation_config":${JSON.stringify(generationConfig)}}` : `"}]}`);
-
-  return new ReadableStream({
-    async start(ctrl) {
-      ctrl.enqueue(preamble);
-      let carry = new Uint8Array(0);
-      for await (const chunk of audioStream) {
-        if (!chunk.byteLength) continue;
-        let combined = chunk;
-        if (carry.byteLength) {
-          combined = new Uint8Array(carry.byteLength + chunk.byteLength);
-          combined.set(carry);
-          combined.set(chunk, carry.byteLength);
-        }
-        const aligned = combined.byteLength - (combined.byteLength % 3);
-        if (aligned > 0) ctrl.enqueue(encoder.encode(bytesToBase64(combined.subarray(0, aligned))));
-        carry = aligned < combined.byteLength ? combined.slice(aligned) : new Uint8Array(0);
-      }
-      if (carry.byteLength > 0) ctrl.enqueue(encoder.encode(bytesToBase64(carry)));
-      ctrl.enqueue(epilogue);
-      ctrl.close();
-    },
-  });
-}
-
-function buildMultipartStream({ boundary, fields, file, audioStream }) {
-  const CRLF = "\r\n";
-  const encoder = new TextEncoder();
-  const fieldParts = fields
-    .map(
-      ({ name, value, contentType }) =>
-        `--${boundary}${CRLF}Content-Disposition: form-data; name="${name}"${CRLF}` +
-        (contentType ? `Content-Type: ${contentType}${CRLF}` : "") +
-        `${CRLF}${value}${CRLF}`,
-    )
-    .join("");
-  const filePart =
-    `--${boundary}${CRLF}Content-Disposition: form-data; name="${file.name}"; filename="${file.filename}"${CRLF}` +
-    `Content-Type: ${file.contentType}${CRLF}${CRLF}`;
-
-  return new ReadableStream({
-    async start(ctrl) {
-      ctrl.enqueue(encoder.encode(fieldParts + filePart));
-      for await (const chunk of audioStream) ctrl.enqueue(chunk);
-      ctrl.enqueue(encoder.encode(`${CRLF}--${boundary}--${CRLF}`));
-      ctrl.close();
-    },
-  });
-}
-
-function createPushStream() {
-  let controller;
-  const stream = new ReadableStream({ start: (ctrl) => (controller = ctrl) });
-  return { stream, push: (chunk) => controller.enqueue(chunk), close: () => controller.close() };
-}
-
-function streamFromChunks(chunks) {
-  return new ReadableStream({
-    start(ctrl) {
-      chunks.forEach((chunk) => ctrl.enqueue(chunk));
-      ctrl.close();
-    },
-  });
-}
-
-// ───────────────────────── Audio Recorders ─────────────────────────
-
-async function detectRawOpusSupport() {
-  if (typeof AudioEncoder !== "function" || typeof AudioData !== "function") return null;
-  for (const sampleRate of [SAMPLE_RATE, 48000]) {
-    try {
-      const { supported } = await AudioEncoder.isConfigSupported({ codec: "opus", sampleRate, numberOfChannels: 1, bitrate: OPUS_BITRATE });
-      if (supported) return sampleRate;
-    } catch {}
-  }
-  return null;
-}
-
-function createRecorder(format) {
-  if (format === "webm") return createWebmRecorder();
-  if (format === "opus") return createOpusRecorder();
-  return createPcmRecorder(format === "wav");
-}
-
-// Shared AudioContext + ScriptProcessor capture wrapper used by WAV, raw PCM, and WebCodecs raw Opus recorders.
-function createAudioNodeRecorder({ ext, mimeType, sampleRate, onStart, onAudio, onStop, finalizeChunks = (c) => c }) {
-  let context, source, processor;
-  const rec = {
-    ext,
-    mimeType,
-    state: "inactive",
-    onData: null,
-    onStop: null,
-    finalizeChunks,
-    async start(stream) {
-      const rate = typeof sampleRate === "function" ? sampleRate() : sampleRate;
-      rec.state = "recording";
-      context = new AudioContext({ sampleRate: rate });
-      source = context.createMediaStreamSource(stream);
-      processor = context.createScriptProcessor(PCM_BUFFER_FRAMES, 1, 1);
-
-      const emit = (bytes) => rec.onData?.(bytes);
-      await onStart?.(emit, context.sampleRate);
-      processor.onaudioprocess = ({ inputBuffer }) => {
-        if (rec.state === "recording") onAudio(inputBuffer.getChannelData(0), emit, context.sampleRate);
-      };
-      source.connect(processor);
-      processor.connect(context.destination);
-    },
-    async stop() {
-      if (rec.state === "inactive") return;
-      rec.state = "inactive";
-      processor?.disconnect();
-      source?.disconnect();
-      await onStop?.();
-      if (context?.state !== "closed") await context?.close();
-      rec.onStop?.();
-    },
-  };
-  return rec;
-}
-
-function createPcmRecorder(withWavHeader) {
-  return createAudioNodeRecorder({
-    ext: withWavHeader ? "wav" : "pcm",
-    mimeType: withWavHeader ? "audio/wav" : "application/octet-stream",
-    sampleRate: SAMPLE_RATE,
-    onStart: withWavHeader ? (emit) => emit(createWavHeader()) : null,
-    onAudio: (samples, emit) => emit(float32To16BitPCM(samples)),
-    finalizeChunks: (chunks) => {
-      if (!withWavHeader) return chunks;
-      const [, ...pcm] = chunks;
-      const dataLength = pcm.reduce((sum, c) => sum + c.byteLength, 0);
-      return [createWavHeader(SAMPLE_RATE, 1, dataLength), ...pcm];
-    },
-  });
-}
-
-function createOpusRecorder() {
-  let encoder, timestampUs;
-  return createAudioNodeRecorder({
-    ext: "opus",
-    mimeType: "audio/opus",
-    sampleRate: () => {
-      if (!opusSampleRate) throw new Error("Raw Opus encoding is not supported in this browser");
-      return opusSampleRate;
-    },
-    onStart: (emit, sr) => {
-      timestampUs = 0;
-      encoder = new AudioEncoder({
-        output: (chunk) => {
-          const bytes = new Uint8Array(chunk.byteLength);
-          chunk.copyTo(bytes);
-          emit(bytes); // exactly one raw Opus packet per chunk
-        },
-        error: (err) => console.error("Opus encoder error:", err),
-      });
-      encoder.configure({ codec: "opus", sampleRate: sr, numberOfChannels: 1, bitrate: OPUS_BITRATE });
-    },
-    onAudio: (channelData, _, sr) => {
-      const samples = new Float32Array(channelData);
-      const audioData = new AudioData({ format: "f32", sampleRate: sr, numberOfFrames: samples.length, numberOfChannels: 1, timestamp: timestampUs, data: samples });
-      timestampUs += Math.round((samples.length / sr) * 1e6);
-      encoder.encode(audioData);
-      audioData.close();
-    },
-    onStop: async () => {
-      if (encoder?.state === "configured") {
-        await encoder.flush();
-        encoder.close();
-      }
-    },
-  });
-}
-
-function createWebmRecorder() {
-  let mediaRecorder, pending;
-  const rec = {
-    ext: "webm",
-    mimeType: "audio/webm",
-    state: "inactive",
-    onData: null,
-    onStop: null,
-    finalizeChunks: (c) => c,
-    start(stream) {
-      rec.state = "recording";
-      pending = Promise.resolve();
-      const mimeType = ["audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported(t));
-      mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      mediaRecorder.ondataavailable = ({ data }) => {
-        if (data?.size > 0) pending = pending.then(() => data.arrayBuffer()).then((buf) => rec.onData?.(new Uint8Array(buf)));
-      };
-      mediaRecorder.onstop = () => pending.then(() => rec.onStop?.());
-      mediaRecorder.start(WEBM_TIMESLICE_MS);
-    },
-    stop() {
-      if (rec.state === "inactive") return;
-      rec.state = "inactive";
-      mediaRecorder.stop();
-    },
-  };
-  return rec;
-}
-
-// ───────────────────────── WAV Encoding ─────────────────────────
-
-function createWavHeader(sampleRate = SAMPLE_RATE, numChannels = 1, dataLength = 0x7fffffff) {
-  const view = new DataView(new ArrayBuffer(44));
-  const isStreaming = dataLength === 0x7fffffff;
-  view.setUint32(0, 0x52494646, false); // "RIFF"
-  view.setUint32(4, isStreaming ? 0x7fffffff : dataLength + 36, true);
-  view.setUint32(8, 0x57415645, false); // "WAVE"
-  view.setUint32(12, 0x666d7420, false); // "fmt "
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * numChannels * 2, true);
-  view.setUint16(32, numChannels * 2, true);
-  view.setUint16(34, 16, true);
-  view.setUint32(36, 0x64617461, false); // "data"
-  view.setUint32(40, dataLength, true);
-  return new Uint8Array(view.buffer);
-}
-
-function float32To16BitPCM(samples) {
-  const pcm16 = Int16Array.from(samples, (s) => {
-    const clamped = Math.max(-1, Math.min(1, s));
-    return clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
-  });
-  return new Uint8Array(pcm16.buffer);
 }
