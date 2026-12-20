@@ -37,6 +37,7 @@
 - [Micro Simulator](./micro-simulator/)
 - [MIT Courseek](https://chuanqisun.github.io/courseek/)
 - [OpenAI Code Interpreter](./openai-code-interpreter/)
+- [OpenScribe](https://github.com/chuanqisun/openscribe/) speech to text for linux desktop
 - [Paper](https://chuanqisun.github.io/paper/)
 - [PDF → Markdown (Cerebras)](./pdf-to-md/)
 - [PDF → Markdown (Cloudflare)](https://cloudflare-markdown-converter.fast.workers.dev/)
