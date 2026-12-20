@@ -38,4 +38,6 @@ Keep the behavior unchanged but refactor the code:
 4. **Honest quantitative reporting:** Always finish with a Before vs. After table — including falsified hypotheses and any metric that regressed or traded off.
 
 Consider deleting > editing > adding new code. In the end, the code lands in a globally optimal state that is tidy, healthy, and spark joy for future maintainers, without overfitting.
+
+Now follow the refactor principles to tidy up the code base. Eliminate all the tech debt and give us a globally optimal and healthy codebase for future work.
 ```
