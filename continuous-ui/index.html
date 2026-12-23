@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" data-theme="oblivion">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Helios · Holistic Gesture Codex</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪐</text></svg>"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20,300,0..1,0"
+    />
+    <link rel="stylesheet" href="./css/app.css" />
+  </head>
+  <body>
+    <div class="studio">
+      <!-- Interactive 9:16 / Fullscreen Stage -->
+      <section class="reel-frame" aria-label="HELIOS Holistic Semantic Codex Stage">
+        <span class="reg tl"></span>
+        <span class="reg tr"></span>
+        <span class="reg bl"></span>
+        <span class="reg br"></span>
+
+        <header class="hud-top">
+          <div class="hud-brand">
+            <span class="title mono"><span class="pip"></span> HELIOS · SEMANTIC CODEX</span>
+          </div>
+          <div class="hud-meta mono">
+            <span class="mode-pill" id="hud-layout-pill">STELLAR · 100%</span>
+          </div>
+        </header>
+
+        <main class="sim-viewport" id="viewport">
+          <video id="cam-bg" class="is-mirrored" autoplay playsinline muted></video>
+          <div class="cam-scrim" aria-hidden="true"></div>
+          <button type="button" id="restore-rail" title="Show Studio Sidebar [H]">STUDIO [H]</button>
+          <canvas id="bg-canvas"></canvas>
+          <div id="domain-layer"></div>
+          <svg id="edges-svg" aria-hidden="true"></svg>
+          <div id="edge-labels-layer"></div>
+          <div id="nodes-layer"></div>
+          <canvas id="reticle-canvas"></canvas>
+        </main>
+
+        <footer class="hud-bottom mono">
+          <div class="hud-focus-line" id="focus-line">
+            <span class="k">FIELD</span>
+            <span style="color: var(--fg-muted)">MOUSE OR HANDS · L THUMB–INDEX ZOOM · R PINCH CLICK/DRAG</span>
+          </div>
+          <div class="hud-actions">
+            <button type="button" class="hud-pill-btn mono" id="hud-gesture-pill" title="Toggle Hand Tracking Camera">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span id="hud-gesture-txt">HAND OFF</span>
+            </button>
+            <button type="button" class="hud-pill-btn mono is-pack" id="hud-pack-pill" title="Cycle Sound Pack [P] · Flight / Monolith / Aether" hidden>
+              <span id="hud-pack-txt">FLIGHT</span>
+            </button>
+            <button type="button" class="hud-pill-btn mono is-standby" id="hud-audio-pill" title="Toggle Audio [M]">
+              <span class="vu-bars" id="hud-vu" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span id="hud-audio-txt">SFX STANDBY</span>
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- Director Studio Rail -->
+      <aside class="director-rail" aria-label="Director controls">
+        <div class="rail-group">
+          <span class="rail-label">Panel [R · H · F]</span>
+          <div class="btn-row-3">
+            <button type="button" class="ctrl-btn" id="reset-btn" title="Reset scene [R]">Reset</button>
+            <button type="button" class="ctrl-btn" id="clean-btn" title="Hide Studio Sidebar [H]">Hide</button>
+            <button type="button" class="ctrl-btn" id="full-btn" aria-pressed="false" title="Toggle Fullscreen [F]">Full</button>
+          </div>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">
+            <span>Navigation</span>
+            <span class="rail-hint mono" id="gesture-hint"></span>
+          </span>
+          <button type="button" class="ctrl-btn" id="tour-toggle" aria-pressed="false">
+            <span class="ms is-filled" id="tour-icon">play_arrow</span>
+            <span id="tour-label">Auto pilot: OFF</span>
+          </button>
+          <button type="button" class="ctrl-btn" id="gesture-toggle" aria-pressed="false">
+            <span class="ms" id="gesture-icon">pan_tool</span>
+            <span id="gesture-label">Hand: OFF</span>
+          </button>
+          <div class="gesture-telemetry mono" id="gesture-telemetry" hidden>
+            <span class="g-state" id="gesture-status">Standby</span>
+            <span id="gesture-readout">—</span>
+          </div>
+          <div class="gesture-config" id="gesture-config" hidden>
+            <div class="chip-grid">
+              <button type="button" id="gesture-swap" aria-pressed="false" title="Swap Zoom Mouse vs Click/Drag Mouse hand">L:Zoom · R:Drag</button>
+              <button type="button" id="gesture-skeleton" aria-pressed="false">Skeleton: OFF</button>
+            </div>
+            <label class="slider-row">
+              <span class="slider-head">
+                <span>Camera backdrop</span>
+                <span class="mono" id="cam-dim-val">22%</span>
+              </span>
+              <div class="meter-slider" data-meter>
+                <input type="range" id="cam-dim-slider" min="0" max="55" step="1" value="22" />
+                <div class="meter-bars" aria-hidden="true"></div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">View [V]</span>
+          <div class="layout-grid">
+            <button type="button" class="layout-btn" data-layout="constellation" aria-pressed="true"><span class="ms">hub</span> Stellar</button>
+            <button type="button" class="layout-btn" data-layout="sunburst" aria-pressed="false"><span class="ms">workspaces</span> Orbit</button>
+            <button type="button" class="layout-btn" data-layout="grid" aria-pressed="false"><span class="ms">grid_view</span> Matrix</button>
+            <button type="button" class="layout-btn" data-layout="spectra" aria-pressed="false"><span class="ms">view_day</span> Spectra</button>
+          </div>
+        </div>
+
+        <div class="rail-group" id="basis-group">
+          <span class="rail-label">
+            <span>Sort [S]</span>
+            <span class="rail-hint" id="basis-hint"></span>
+          </span>
+          <div class="basis-chips">
+            <button type="button" data-basis="-1" aria-pressed="true">σ ALL</button>
+            <button type="button" data-basis="0" aria-pressed="false">Φ₁ MASS</button>
+            <button type="button" data-basis="1" aria-pressed="false">Φ₂ THRM</button>
+            <button type="button" data-basis="2" aria-pressed="false">Φ₃ BIO</button>
+            <button type="button" data-basis="3" aria-pressed="false">Φ₄ COGN</button>
+            <button type="button" data-basis="4" aria-pressed="false">Φ₅ AUTO</button>
+          </div>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">Theme [1–3]</span>
+          <button type="button" class="theme-btn" data-theme-set="oblivion" aria-pressed="true">
+            <span><strong class="mono">1</strong> Oblivion</span>
+            <span class="swatch" style="background: #38e8ff"></span>
+          </button>
+          <button type="button" class="theme-btn" data-theme-set="elite" aria-pressed="false">
+            <span><strong class="mono">2</strong> Elite</span>
+            <span class="swatch" style="background: #ff9e1b"></span>
+          </button>
+          <button type="button" class="theme-btn" data-theme-set="nasapunk" aria-pressed="false">
+            <span><strong class="mono">3</strong> NASA</span>
+            <span class="swatch" style="background: #ff4f1f"></span>
+          </button>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">
+            <span>Sound [M · P]</span>
+            <span class="rail-hint mono" id="sound-pack-hint" hidden>HOTAS · Quartz</span>
+          </span>
+          <div class="btn-row-2">
+            <button type="button" class="ctrl-btn" id="audio-toggle" aria-pressed="true">
+              <span class="ms" id="audio-icon">volume_up</span>
+              <span id="audio-label">Standby</span>
+            </button>
+            <button type="button" class="ctrl-btn" id="sfx-test-btn" title="Audition active sound pack signature">Check</button>
+          </div>
+          <div class="audio-config" id="audio-config" hidden>
+            <div class="pack-chips" role="group" aria-label="Sound pack">
+              <button type="button" data-sound-pack="flight" aria-pressed="true" title="Flight [4] · HOTAS switches, rotary detents, quartz">Flight</button>
+              <button type="button" data-sound-pack="monolith" aria-pressed="false" title="Monolith [5] · Dry ticks, lab digital, velvet bass">Monolith</button>
+              <button type="button" data-sound-pack="aether" aria-pressed="false" title="Aether [6] · Ethereal D-Lydian slender glass">Aether</button>
+            </div>
+            <label class="slider-row">
+              <span class="slider-head">
+                <span>Volume</span>
+                <span class="mono" id="vol-val">75%</span>
+              </span>
+              <div class="meter-slider" data-meter>
+                <input type="range" id="vol-slider" min="0" max="100" step="1" value="75" />
+                <div class="meter-bars" aria-hidden="true"></div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">Optics</span>
+          <label class="slider-row">
+            <span class="slider-head">
+              <span>Zoom</span>
+              <span class="mono" id="zoom-val">100%</span>
+            </span>
+            <div class="meter-slider" data-meter="zoom">
+              <input type="range" id="zoom-slider" min="0" max="300" step="1" value="62" />
+              <div class="meter-bars" aria-hidden="true"></div>
+            </div>
+          </label>
+          <label class="slider-row">
+            <span class="slider-head">
+              <span>Lens aperture</span>
+              <span class="mono" id="rad-val">162px</span>
+            </span>
+            <div class="meter-slider" data-meter>
+              <input type="range" id="rad-slider" min="110" max="220" step="2" value="162" />
+              <div class="meter-bars" aria-hidden="true"></div>
+            </div>
+          </label>
+          <label class="slider-row">
+            <span class="slider-head">
+              <span>Response speed</span>
+              <span class="mono" id="damp-val">Crisp</span>
+            </span>
+            <div class="meter-slider" data-meter>
+              <input type="range" id="damp-slider" min="9" max="28" step="1" value="17" />
+              <div class="meter-bars" aria-hidden="true"></div>
+            </div>
+          </label>
+        </div>
+
+        <div class="rail-group">
+          <span class="rail-label">Controls</span>
+          <div class="keys">
+            <kbd>L Spread</kbd><span>Thumb–index caliper zoom</span>
+            <kbd>R Pinch</kbd><span>Aim · click · drag / pan</span>
+            <kbd>V / S</kbd><span>Cycle view / sort</span>
+            <kbd>1 2 3</kbd><span>Switch visual theme</span>
+            <kbd>P / 4–6</kbd><span>Switch sound pack</span>
+            <kbd>Space</kbd><span>Hold pan / tap auto pilot</span>
+            <kbd>H / F</kbd><span>Clean crop / fullscreen</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
