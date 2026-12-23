@@ -96,7 +96,7 @@ export class HeliosAudioEngine {
       this.flightBus = this._buildFlightBus(ctx);
     }
 
-    if (this.ctx.state === "suspended") {
+    if (this.ctx.state === "suspended" || this.ctx.state === "interrupted") {
       if (fromUserGesture) {
         this.ctx
           .resume()

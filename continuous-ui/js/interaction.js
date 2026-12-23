@@ -28,6 +28,7 @@ import {
 } from "./layouts.js";
 
 const MOUSE_DRAG_THRESHOLD = 5;
+const TOUCH_DRAG_THRESHOLD = 11;
 const GESTURE_DRAG_THRESHOLD = 13;
 const GESTURE_PAN_THRESHOLD = 9;
 const MOUSE_PRIORITY_MS = 1200;
@@ -44,6 +45,7 @@ export function createInteractionController({ state, dom, scene, graph, reveal, 
   let panPending = false;
   let panStartPtr = { x: 0, y: 0 };
   let dragLastPtr = { x: 0, y: 0 };
+  let activeDragThreshold = MOUSE_DRAG_THRESHOLD;
   let lastDetentZoom = 1;
   let lastMouseMoveMs = 0;
 
@@ -344,8 +346,9 @@ export function createInteractionController({ state, dom, scene, graph, reveal, 
     }
   }
 
-  function beginPress(x, y, source, { targetEl = null, forcePan = false } = {}) {
+  function beginPress(x, y, source, { targetEl = null, forcePan = false, isTouch = false } = {}) {
     if (state.activePressSource && state.activePressSource !== source) return false;
+    activeDragThreshold = source === "gesture" ? GESTURE_DRAG_THRESHOLD : isTouch ? TOUCH_DRAG_THRESHOLD : MOUSE_DRAG_THRESHOLD;
 
     const hitEl = targetEl || document.elementFromPoint(state.view.left + x, state.view.top + y);
     const hitBtn = hitEl ? hitEl.closest("button") : null;
@@ -444,6 +447,23 @@ export function createInteractionController({ state, dom, scene, graph, reveal, 
       }
     }
 
+    if (state.panning) {
+      state.panning = false;
+      viewport.classList.remove("is-panning");
+    }
+  }
+
+  function cancelSinglePress() {
+    if (state.activePressSource !== "mouse") return;
+    state.activePressSource = null;
+    pressedButton = null;
+    panPending = false;
+    if (state.dragNode) {
+      nodeEls.get(state.dragNode.id)?.classList.remove("is-dragging");
+      state.dragGridSlot = state.dragSunburstSnap = state.dragNode = null;
+      state.dragSpectraSlot = -1;
+      state.dragMoved = false;
+    }
     if (state.panning) {
       state.panning = false;
       viewport.classList.remove("is-panning");
@@ -632,7 +652,7 @@ export function createInteractionController({ state, dom, scene, graph, reveal, 
 
   function updateNodeDrag(x, y, source) {
     const n = state.dragNode;
-    const thresh = source === "gesture" ? GESTURE_DRAG_THRESHOLD : MOUSE_DRAG_THRESHOLD;
+    const thresh = source === "gesture" ? GESTURE_DRAG_THRESHOLD : activeDragThreshold;
     dragLastPtr.x = x;
     dragLastPtr.y = y;
 
@@ -737,26 +757,162 @@ export function createInteractionController({ state, dom, scene, graph, reveal, 
     if (withAudio) audio.playDragMove(speed, panForX(n.sx));
   }
 
-  // ---- Delegated Mouse & Wheel Listeners on Viewport ----
+  // ---- Delegated Mouse, Multi-Touch Pinch & Wheel Listeners on Viewport ----
+
+  const activeTouches = new Map();
+  let primaryTouchId = null;
+  let touchPinch = null;
+  let suppressTouchUntilAllUp = false;
+
+  const safeCapture = (pointerId) => {
+    try {
+      viewport.setPointerCapture(pointerId);
+    } catch {
+      // iOS Safari may reject capture on already-cancelled pointers
+    }
+  };
+
+  const getTouchPair = () => {
+    const it = activeTouches.values();
+    const p1 = it.next().value;
+    const p2 = it.next().value;
+    return {
+      dist: Math.max(12, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+      midX: (p1.x + p2.x) * 0.5,
+      midY: (p1.y + p2.y) * 0.5,
+    };
+  };
 
   viewport.addEventListener("pointerdown", (e) => {
     const x = e.clientX - state.view.left;
     const y = e.clientY - state.view.top;
+
+    if (e.pointerType === "touch") {
+      if (activeTouches.size === 0 && e.target?.closest?.("button")) return;
+      activeTouches.set(e.pointerId, { x, y });
+
+      if (activeTouches.size === 1) {
+        suppressTouchUntilAllUp = false;
+        primaryTouchId = e.pointerId;
+        const hitNode = e.target?.closest ? e.target.closest(".sem-node") : null;
+        movePointer(x, y, "mouse", hitNode ? hitNode.dataset.id : null);
+        if (beginPress(x, y, "mouse", { targetEl: e.target, forcePan: state.spaceHeld, isTouch: true })) {
+          e.preventDefault();
+          safeCapture(e.pointerId);
+        }
+      } else {
+        e.preventDefault();
+        cancelSinglePress();
+        primaryTouchId = null;
+        suppressTouchUntilAllUp = false;
+        const { dist, midX, midY } = getTouchPair();
+        const anchorNodeId = state.immersionNodeId || findHoveredNodeAt(midX, midY) || findNearestNodeNear(midX, midY, ZOOM_MAGNET_RADIUS);
+        touchPinch = { lastDist: dist, lastMidX: midX, lastMidY: midY, anchorNodeId };
+        safeCapture(e.pointerId);
+      }
+      return;
+    }
+
     if (state.spaceHeld) state.spaceUsedForPan = true;
     if (beginPress(x, y, "mouse", { targetEl: e.target, forcePan: state.spaceHeld })) {
       e.preventDefault();
-      viewport.setPointerCapture(e.pointerId);
+      safeCapture(e.pointerId);
     }
   });
 
   viewport.addEventListener("pointermove", (e) => {
-    const hitNode = e.target.closest ? e.target.closest(".sem-node") : null;
-    movePointer(e.clientX - state.view.left, e.clientY - state.view.top, "mouse", hitNode ? hitNode.dataset.id : null);
+    const x = e.clientX - state.view.left;
+    const y = e.clientY - state.view.top;
+
+    if (e.pointerType === "touch") {
+      if (!activeTouches.has(e.pointerId)) return;
+      activeTouches.set(e.pointerId, { x, y });
+
+      if (touchPinch && activeTouches.size >= 2) {
+        e.preventDefault();
+        const { dist, midX, midY } = getTouchPair();
+        const dx = midX - touchPinch.lastMidX;
+        const dy = midY - touchPinch.lastMidY;
+        if (state.fullBlend < 0.75) {
+          if (!isSpectra(state.layout)) {
+            state.cam.panX += dx;
+            state.cam.targetPanX += dx;
+          }
+          state.cam.panY += dy;
+          state.cam.targetPanY += dy;
+        }
+        if (state.zoomFocusId) {
+          state.zoomPtr.x = midX;
+          state.zoomPtr.y = midY;
+        }
+        const factor = clamp(dist / Math.max(12, touchPinch.lastDist), 0.72, 1.38);
+        if (Math.abs(factor - 1) >= 0.002) {
+          zoomAt(midX, midY, factor, "mouse", touchPinch.anchorNodeId);
+        }
+        touchPinch.lastDist = dist;
+        touchPinch.lastMidX = midX;
+        touchPinch.lastMidY = midY;
+        return;
+      }
+
+      if (suppressTouchUntilAllUp || e.pointerId !== primaryTouchId) return;
+      e.preventDefault();
+      const hitNode = e.target?.closest ? e.target.closest(".sem-node") : null;
+      movePointer(x, y, "mouse", hitNode ? hitNode.dataset.id : null);
+      return;
+    }
+
+    const hitNode = e.target?.closest ? e.target.closest(".sem-node") : null;
+    movePointer(x, y, "mouse", hitNode ? hitNode.dataset.id : null);
   });
 
-  viewport.addEventListener("pointerup", () => endPress("mouse"));
-  viewport.addEventListener("pointercancel", () => endPress("mouse"));
-  viewport.addEventListener("pointerleave", () => leavePointer("mouse"));
+  const handlePointerEnd = (e) => {
+    if (e.pointerType !== "touch") {
+      endPress("mouse");
+      return;
+    }
+    activeTouches.delete(e.pointerId);
+    if (touchPinch) {
+      if (activeTouches.size >= 2) {
+        const { dist, midX, midY } = getTouchPair();
+        touchPinch.lastDist = dist;
+        touchPinch.lastMidX = midX;
+        touchPinch.lastMidY = midY;
+      } else {
+        touchPinch = null;
+        suppressTouchUntilAllUp = activeTouches.size > 0;
+        primaryTouchId = null;
+      }
+      return;
+    }
+    if (suppressTouchUntilAllUp) {
+      if (activeTouches.size === 0) suppressTouchUntilAllUp = false;
+      return;
+    }
+    if (e.pointerId === primaryTouchId) {
+      primaryTouchId = null;
+      endPress("mouse");
+    }
+  };
+
+  viewport.addEventListener("pointerup", handlePointerEnd);
+  viewport.addEventListener("pointercancel", handlePointerEnd);
+  viewport.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "touch") leavePointer("mouse");
+  });
+
+  // Block iOS Safari native pinch-zoom on the interactive stage so our multi-touch zoom owns the gesture
+  const blockNativePinch = (e) => e.preventDefault();
+  viewport.addEventListener("gesturestart", blockNativePinch, { passive: false });
+  viewport.addEventListener("gesturechange", blockNativePinch, { passive: false });
+  viewport.addEventListener("gestureend", blockNativePinch, { passive: false });
+  viewport.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches.length >= 2) e.preventDefault();
+    },
+    { passive: false },
+  );
 
   viewport.addEventListener(
     "wheel",

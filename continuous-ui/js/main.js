@@ -322,6 +322,8 @@ function collectDom() {
     nodesLayer: byId("nodes-layer"),
 
     hudLayoutPill: byId("hud-layout-pill"),
+    hudMenuPill: byId("hud-menu-pill"),
+    railBackdrop: byId("rail-backdrop"),
     focusLine: byId("focus-line"),
     hudGesturePill: byId("hud-gesture-pill"),
     hudGestureTxt: byId("hud-gesture-txt"),

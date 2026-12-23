@@ -110,7 +110,21 @@ export function initControls({ state, dom, interaction, gesture, audio, onThemeC
     onThemeChange(name);
   }
 
+  const mobileMq = window.matchMedia("(max-width: 820px)");
+
+  function setMobileRailOpen(on) {
+    const open = Boolean(on && mobileMq.matches);
+    document.body.classList.toggle("is-mobile-rail-open", open);
+    dom.railBackdrop.hidden = !open;
+    dom.hudMenuPill.setAttribute("aria-expanded", String(open));
+  }
+
   function toggleClean() {
+    if (mobileMq.matches) {
+      setMobileRailOpen(!document.body.classList.contains("is-mobile-rail-open"));
+      audio.playUiTick();
+      return;
+    }
     document.body.classList.toggle("is-clean");
     audio.playUiTick();
     if (document.body.classList.contains("is-fullscreen")) {
@@ -137,12 +151,14 @@ export function initControls({ state, dom, interaction, gesture, audio, onThemeC
     }
   }
 
-  // ---- First-Gesture Silent Audio Unlock ----
+  // ---- First-Gesture Silent Audio Unlock (Desktop + iOS Safari / Android Chrome) ----
   const unlockAudio = (e) => {
     if (e.target?.closest?.("#audio-toggle, #hud-audio-pill")) return;
     if (audio.enabled && (!audio.ctx || audio.ctx.state !== "running")) audio.ensureReady(true);
   };
   window.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
+  window.addEventListener("pointerup", unlockAudio, { capture: true, passive: true });
+  window.addEventListener("touchend", unlockAudio, { capture: true, passive: true });
   window.addEventListener("keydown", unlockAudio, { capture: true, passive: true });
   window.addEventListener("wheel", unlockAudio, { capture: true, passive: true });
 
@@ -205,6 +221,17 @@ export function initControls({ state, dom, interaction, gesture, audio, onThemeC
   dom.cleanBtn.addEventListener("click", toggleClean);
   dom.restoreRailBtn.addEventListener("click", toggleClean);
   dom.fullBtn.addEventListener("click", toggleFullscreen);
+  dom.hudMenuPill.addEventListener("click", () => {
+    setMobileRailOpen(!document.body.classList.contains("is-mobile-rail-open"));
+    audio.playUiTick();
+  });
+  dom.railBackdrop.addEventListener("click", () => {
+    setMobileRailOpen(false);
+    audio.playUiTick();
+  });
+  window.addEventListener("resize", () => {
+    if (!mobileMq.matches && document.body.classList.contains("is-mobile-rail-open")) setMobileRailOpen(false);
+  });
 
   // ---- Keyboard Shortcuts ----
   window.addEventListener("keydown", (e) => {
@@ -239,7 +266,8 @@ export function initControls({ state, dom, interaction, gesture, audio, onThemeC
     } else if (k === "f") {
       toggleFullscreen();
     } else if (e.key === "Escape") {
-      if (state.fullBlend > 0.25 || state.immersionNodeId) interaction.exitFullPanel();
+      if (document.body.classList.contains("is-mobile-rail-open")) setMobileRailOpen(false);
+      else if (state.fullBlend > 0.25 || state.immersionNodeId) interaction.exitFullPanel();
       else state.lockedNodeId = null;
     }
   });
@@ -354,7 +382,11 @@ function initMeterSliders(audio) {
       e.preventDefault();
       dragging = true;
       wrap.classList.add("is-dragging");
-      wrap.setPointerCapture(e.pointerId);
+      try {
+        wrap.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failure on cancelled touch pointers
+      }
       input.focus({ preventScroll: true });
       lastTickBucket = -1;
       setFromClientX(e.clientX, true);
