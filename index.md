@@ -60,6 +60,7 @@
 
 ## Experiments Feed
 
+- [Continuous UI](./continuous-ui/) continous UI #demo#interaction#mediapipe
 - [Bench](https://github.com/chuanqisun/bench) benchmarks for LLM providers #benchmark#reference
 - [Papershop](https://chuanqisun.github.io/papershop/) paper based pixel art sandbox #cv#sketch
 - [Plotter Alive](https://github.com/chuanqisun/plotter-alive) robotic creative partner #cv#robotics#sketch
