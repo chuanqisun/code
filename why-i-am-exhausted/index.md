@@ -1,30 +1,30 @@
 # Why "I am Exhausted"
 
-> **In Response To:** Hacker News Thread `#51083345` (*"I'm Exhausted"* by `eayurt`[^0]) · **Sample:** All $N = 708$ active comments (553 unique authors, 60,038 words, 334 root comments, and 374 threaded replies across depths 0 to 6, posted over 8.29 hours on December 28, 2026)  
+> **In Response To:** Hacker News Thread `#51083345` (_"I'm Exhausted"_ by `eayurt`[^0]) · **Sample:** All $N = 708$ active comments (553 unique authors, 60,038 words, 334 root comments, and 374 threaded replies across depths 0 to 6, posted over 8.29 hours on December 28, 2026)  
 > **Method:** Computationally-Assisted Grounded Theory (Strauss & Corbin; Charmaz), combining `gemini-embedding-2` (1,536D) micro-clustering, permutation cohesion tests, Ward centroid clustering, chronological saturation curves, and structured coding with `gemini-4-neon` and `gemini-helium`.
 
 ---
 
 ## Executive Summary
 
-In late December 2026, a veteran software engineer posted a candid essay to Hacker News titled *"I'm Exhausted."*[^0] He wrote of hollow fatigue, severed peer collaboration, compulsive app ideation, and artificial intelligence creeping into domestic life. Within eight hours, 553 practitioners answered with 708 active comments spanning 60,038 words. When we analyze that entire conversation through formal Grounded Theory, a familiar binary collapses: AI-era burnout is neither technological destiny nor personal weakness.
+In late December 2026, a veteran software engineer posted a candid essay to Hacker News titled _"I'm Exhausted."_[^0] He wrote of hollow fatigue, severed peer collaboration, compulsive app ideation, and artificial intelligence creeping into domestic life. Within eight hours, 553 practitioners answered with 708 active comments spanning 60,038 words. When we analyze that entire conversation through formal Grounded Theory, a familiar binary collapses: AI-era burnout is neither technological destiny nor personal weakness.
 
 Instead, those 708 voices reveal an ongoing struggle we call **Renegotiating Human Agency Under Frictionless Acceleration**.
 
 > [!IMPORTANT]
-> **Core Category: *Renegotiating Human Agency Under Frictionless Acceleration***  
+> **Core Category: _Renegotiating Human Agency Under Frictionless Acceleration_**  
 > AI collapses cognitive, temporal, and creative friction across software work and daily life. That sudden loss of friction drains engineers whenever it strips away slow mental-model building, traps workers in reluctant output supervision under ratcheted corporate quotas, or fuels compulsive after-hours vibecoding without stopping cues. Yet the exact same speed yields calm equilibrium or exhilaration whenever practitioners reclaim agency: when they shift their reward from manual code craft to shipped outcomes, delegate only boilerplate cruft, or defend AI-free and physically embodied boundaries. Exhaustion, then, tracks less with AI itself than with who governs pace, meaning, and stopping rules once execution becomes effortless.
 
 ### Headline Empirical Evidence
 
-| Analytical Dimension | Empirical Result | Theoretical Significance |
-|---|---|---|
-| **Inductive Open Codebook** | **38 gerundial codes** (mean 1.97 per comment; 61.4% multi-coded) | Separates fine-grained mechanisms, moderating conditions, and negative cases |
-| **Embedding Cohesion** | **35 of 38 codes** at $z \ge 5.0$ ($p < 10^{-6}$); **median $z = 19.82$** | Confirms qualitative codes occupy sharp regions in 1,536D `gemini-embedding-2` space |
-| **Theoretical Saturation** | **90% by $n = 150$** (21% of thread); **100% by $n = 360$** (51%) | Remaining 348 comments tested boundaries and produced only rare micro-emergents (max $n = 3$) |
-| **Case-Type Distribution** | **238 Confirming** (33.6%), **270 Nuancing** (38.1%), **122 Disconfirming** (17.2%), **78 Meta** (11.0%) | Substantial disconfirming evidence prevents monolithic burnout bias and bounds every claim |
-| **Axial Polarization** | `AX4` (Intervening Agency) $\leftrightarrow$ `AX7` (Thriving): **$n = 60$, $\text{PMI} = +0.82$**; `AX6` (Precarity) $\leftrightarrow$ `AX7`: **$n = 7$, $\text{PMI} = -2.12$** | Separates two divergent trajectories mediated by personal agency and reward orientation |
-| **Quarantined Platform Noise** | `AXM` (Meta & Banter): **$n = 83$, $z = 40.47$**, negative PMI ($-1.82$ to $-4.01$) across all substantive categories | Independently validates isolating HN banter from substantive theory |
+| Analytical Dimension           | Empirical Result                                                                                                                                                                | Theoretical Significance                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Inductive Open Codebook**    | **38 gerundial codes** (mean 1.97 per comment; 61.4% multi-coded)                                                                                                               | Separates fine-grained mechanisms, moderating conditions, and negative cases                  |
+| **Embedding Cohesion**         | **35 of 38 codes** at $z \ge 5.0$ ($p < 10^{-6}$); **median $z = 19.82$**                                                                                                       | Confirms qualitative codes occupy sharp regions in 1,536D `gemini-embedding-2` space          |
+| **Theoretical Saturation**     | **90% by $n = 150$** (21% of thread); **100% by $n = 360$** (51%)                                                                                                               | Remaining 348 comments tested boundaries and produced only rare micro-emergents (max $n = 3$) |
+| **Case-Type Distribution**     | **238 Confirming** (33.6%), **270 Nuancing** (38.1%), **122 Disconfirming** (17.2%), **78 Meta** (11.0%)                                                                        | Substantial disconfirming evidence prevents monolithic burnout bias and bounds every claim    |
+| **Axial Polarization**         | `AX4` (Intervening Agency) $\leftrightarrow$ `AX7` (Thriving): **$n = 60$, $\text{PMI} = +0.82$**; `AX6` (Precarity) $\leftrightarrow$ `AX7`: **$n = 7$, $\text{PMI} = -2.12$** | Separates two divergent trajectories mediated by personal agency and reward orientation       |
+| **Quarantined Platform Noise** | `AXM` (Meta & Banter): **$n = 83$, $z = 40.47$**, negative PMI ($-1.82$ to $-4.01$) across all substantive categories                                                           | Independently validates isolating HN banter from substantive theory                           |
 
 ---
 
@@ -53,7 +53,7 @@ flowchart LR
     P3 --> P4
 ```
 
-*Diagram 1. Four-phase Computationally-Assisted Grounded Theory pipeline pairing `gemini-embedding-2` geometry with qualitative open, axial, and selective coding.*
+_Diagram 1. Four-phase Computationally-Assisted Grounded Theory pipeline pairing `gemini-embedding-2` geometry with qualitative open, axial, and selective coding._
 
 ### Corpus Preparation and Embedding Geometry
 
@@ -67,13 +67,13 @@ All 708 comments respond to a single essay, so their raw vectors cluster inside 
 
 ### Inducing a Granular Codebook From Micro-Clusters and Outliers
 
-Coarse clustering hides small, theoretically vital pockets inside broad averages. To widen inductive discovery, we first partitioned the centered embeddings into **$k = 24$ spherical K-Means micro-clusters** (sizes `12` to `54`, centered cosine silhouette `0.0603`) and extracted the **20 global semantic outliers** lying farthest from their assigned micro-centroid. Presenting core and edge exemplars from all 24 micro-clusters alongside those 20 outliers to `gemini-4-neon` produced **38 gerundial open codes**, each specified with operational definitions, inclusion and exclusion rules, and verbatim *in-vivo* anchors.
+Coarse clustering hides small, theoretically vital pockets inside broad averages. To widen inductive discovery, we first partitioned the centered embeddings into **$k = 24$ spherical K-Means micro-clusters** (sizes `12` to `54`, centered cosine silhouette `0.0603`) and extracted the **20 global semantic outliers** lying farthest from their assigned micro-centroid. Presenting core and edge exemplars from all 24 micro-clusters alongside those 20 outliers to `gemini-4-neon` produced **38 gerundial open codes**, each specified with operational definitions, inclusion and exclusion rules, and verbatim _in-vivo_ anchors.
 
 That fine resolution protected the codebook against three familiar distortions. First, it preserved small but consequential experiences: parenting dread (`dreading-futures-for-children-and-parenting`, $n=7$), disclosures of acute mental distress (`surfacing-acute-despair-and-mental-health-crisis`, $n=11$), workplace Luddite stigma (`faking-enthusiasm-under-luddite-stigma`, $n=5$), and US-versus-Europe work-culture contrasts (`contrasting-us-hustle-with-european-norms`, $n=6$). Second, it gave disconfirming voices their own explicit codes: outcome-oriented thriving ($n=50$), calm pragmatic tool use ($n=42$), refusal of the author's collective `"we"` ($n=32$), and pushback against laptop-class doomerism ($n=22$). Third, it separated Hacker News platform habits (bot policing, `"-maxxing"` slang debates, and tangential banter) from the substantive psychology of work.
 
 ### Systematic Coding and Constant Comparison
 
-With the 38-code schema established, `gemini-helium` open-coded all 708 comments under strict structured output constraints, assigning one to five codes per comment (`mean = 1.97`; `61.4%` multi-coded; zero invalid labels). The pipeline also extracted a short verbatim *in-vivo* phrase from each comment, with **693 of 708 phrases (97.9%)** verified programmatically against the source text, and classified every comment by theoretical stance toward exhaustion: **238 confirming** (33.6%), **270 nuancing** (38.1%), **122 disconfirming** (17.2%), and **78 meta or tangential** (11.0%).
+With the 38-code schema established, `gemini-helium` open-coded all 708 comments under strict structured output constraints, assigning one to five codes per comment (`mean = 1.97`; `61.4%` multi-coded; zero invalid labels). The pipeline also extracted a short verbatim _in-vivo_ phrase from each comment, with **693 of 708 phrases (97.9%)** verified programmatically against the source text, and classified every comment by theoretical stance toward exhaustion: **238 confirming** (33.6%), **270 nuancing** (38.1%), **122 disconfirming** (17.2%), and **78 meta or tangential** (11.0%).
 
 To honor constant comparison, coders could also mint an `emergent_code` whenever a comment voiced a recurring idea absent from the codebook. Across all 708 comments, the most common emergent code appeared just three times (`human-accountability-imperative`, $n=3$), followed by a handful of two-comment nuances (`loss-of-agency-under-ai-coercion`, `trading-quality-for-throughput`, `token-cost-and-quota-frustration`). That thin emergent tail confirms that the 24-cluster discovery pass captured the thread's conceptual breadth without leaving major blind spots.
 
@@ -88,7 +88,7 @@ Qualitative codes gain rigor when an independent mathematical representation tes
 3. **Chronological Saturation Tracking:** Ordering all 708 comments by HN submission time, we tracked cumulative unique codes and cumulative inter-code co-occurrence pairs.
 4. **Co-Occurrence Lift and PMI:** For every pair of codes sharing at least five comments, we computed lift over chance ($\text{Lift} = P(A,B)/[P(A)P(B)]$) and Pointwise Mutual Information ($\text{PMI} = \log_2 \text{Lift}$).
 
-![Figure 2. Embedding-Assisted Code Validation: Semantic Localization & Centroid Hierarchy](/home/sora/.gemini/antigravity/brain/fd856431-2483-44fe-b704-56b845fae3e6/figures/fig2_embedding_validation_cohesion_dendrogram.webp)
+![Figure 2. Embedding-Assisted Code Validation: Semantic Localization & Centroid Hierarchy](figures/fig2_embedding_validation_cohesion_dendrogram.webp)
 
 ### What the Validation Reveals
 
@@ -98,7 +98,7 @@ Chronological tracking likewise confirms rapid **theoretical saturation** (Figur
 
 The Ward centroid dendrogram (Figure 2B) exposes an equally important methodological lesson: embeddings validate **topical neighborhoods**, not **causal stances**. The dendrogram cleanly confirms our personal-resilience triad (`Digital boundaries`, `Physical embodiment`, `Identity decoupling`), our workplace craft-alienation nexus (`Losing craft joy`, `Reluctant AI supervisor`, `Facing mgmt expectations`, `Enduring backlogs`), and our quarantined meta-discourse pocket (`Tangential banter`, `Policing HN norms`, `'-maxxing' slang`). Yet embeddings also place debating adversaries side by side because opponents share vocabulary. `Recoiling from intimate AI` (`AX2`) merges directly beside `Rejecting universal 'we'` (`AX7`); `Contesting speed analogies` (`AX1`) pairs with `Historicizing & naturalness` (`AX4`); `Contesting WFH loneliness` (`AX4`) pairs with `Social atomization` (`AX6`); and `Domestic AI utility (recipes)` (`AX3`) lands beside HN banter because both rely on terse replies. Formal qualitative Axial Coding is therefore indispensable for separating opposing stances and distinct causal roles inside shared semantic clusters.
 
-![Figure 3. Theoretical Saturation & Distribution of Confirming vs. Disconfirming Cases](/home/sora/.gemini/antigravity/brain/fd856431-2483-44fe-b704-56b845fae3e6/figures/fig3_saturation_and_axial_prevalence.webp)
+![Figure 3. Theoretical Saturation & Distribution of Confirming vs. Disconfirming Cases](figures/fig3_saturation_and_axial_prevalence.webp)
 
 ---
 
@@ -129,24 +129,24 @@ flowchart TD
     AXM -.->|"Quarantined · PMI -1.82 to -4.01"| AX3
 ```
 
-*Diagram 2. Strauss & Corbin Axial Coding Paradigm annotated with multi-label comment reach, embedding cohesion $z$-scores, and signed Pointwise Mutual Information (PMI).*
+_Diagram 2. Strauss & Corbin Axial Coding Paradigm annotated with multi-label comment reach, embedding cohesion $z$-scores, and signed Pointwise Mutual Information (PMI)._
 
-![Figure 1. Semantic Landscape of 708 HN Comments by Grounded Theory Axial Category & Case Type](/home/sora/.gemini/antigravity/brain/fd856431-2483-44fe-b704-56b845fae3e6/figures/fig1_embedding_umap_axial.webp)
+![Figure 1. Semantic Landscape of 708 HN Comments by Grounded Theory Axial Category & Case Type](figures/fig1_embedding_umap_axial.webp)
 
 ### Axial Category Architecture and Dimensional Spectra
 
-| Axial ID & Paradigm Role | Category Title | Reach ($n$, %) | Cohesion $z$ | Member Open Codes ($n$, $z$) | Core Dimensional Spectra |
-|---|---|---:|---:|---|---|
-| **`AX1`** Causal Conditions | **Structural Velocity & Corporate Throughput Ratchets** | 93 (13.1%) | 27.39 | `enduring-relentless-acceleration-and-backlogs` (63, $z$=24.1); `facing-escalating-management-expectations` (31, $z$=23.2); `contesting-historical-analogies-over-speed` (12, $z$=8.4) | *Pace extraction:* Learning slack $\leftrightarrow$ Infinite backlog treadmill · *Adaptation horizon:* Decades $\leftrightarrow$ Months |
-| **`AX2`** Central Phenomenon | **Hollow Exhaustion, Craft Loss & Role Alienation** | 182 (25.7%) | 36.93 | `losing-craft-and-mental-model-joy` (81, $z$=50.1); `chasing-compulsive-vibecoding-dopamine` (56, $z$=22.7); `becoming-reluctant-ai-supervisor` (34, $z$=26.4); `experiencing-professional-identity-rupture` (24, $z$=10.0); `expressing-concise-burnout-solidarity` (23, $z$=16.1); `recoiling-from-intimate-ai-surrogacy` (5, $z$=4.2); `faking-enthusiasm-under-luddite-stigma` (5, $z$=2.7) | *Dopamine valence:* Craft starvation $\leftrightarrow$ Compulsive overstimulation · *Role autonomy:* Hands-on craft $\leftrightarrow$ Reluctant supervision |
-| **`AX3`** Contextual Conditions | **Ecosystem Saturation, Slop & Systemic Backdrop** | 211 (29.8%) | 16.68 | `confronting-shovelware-glut-and-saturation` (72, $z$=43.7); `critiquing-ai-slop-and-capability-limits` (56, $z$=24.4); `diagnosing-capitalist-and-ecological-doom` (53, $z$=19.4); `tracing-burnout-to-pre-ai-dysfunction` (47, $z$=8.5); `evaluating-everyday-domestic-ai-utility` (15, $z$=22.3); `contrasting-us-hustle-with-european-norms` (6, $z$=6.3) | *Signal-to-noise:* Durable value $\leftrightarrow$ Throwaway slop · *Labor regime:* US fight-or-flight $\leftrightarrow$ European norms |
-| **`AX4`** Intervening Conditions | **Agency Framing, Tenure & Cognitive Reframing** | 176 (24.9%) | 21.63 | `attributing-exhaustion-to-internal-agency` (70, $z$=35.1); `historicizing-disruption-and-questioning-naturalness` (56, $z$=16.6); `differentiating-impact-by-career-stage` (37, $z$=22.8); `reframing-ai-as-abstract-delegation` (25, $z$=22.8); `contesting-remote-work-loneliness-narratives` (8, $z$=16.0) | *Locus of control:* External inevitability $\leftrightarrow$ Internal agency · *Abstraction stance:* Execution loss $\leftrightarrow$ Architectural delegation |
-| **`AX5`** Action / Strategies | **Boundary Reclamation, Embodiment & Value Realignment** | 175 (24.7%) | 34.24 | `enforcing-digital-boundaries-and-ai-free-hobbies` (86, $z$=44.3); `decoupling-identity-and-realigning-values` (46, $z$=14.8); `pursuing-physical-embodiment-and-exercise` (42, $z$=20.6); `curating-selective-human-ai-boundaries` (32, $z$=22.5); `debating-radical-ai-resistance-and-governance` (12, $z$=13.1) | *Human-AI boundary:* Offline sanctuary $\leftrightarrow$ Selective cruft delegation · *Scale:* Personal hygiene $\leftrightarrow$ Radical resistance |
-| **`AX6`** Consequences | **Epistemic Erosion, Atomization & Existential Precarity** | 157 (22.2%) | 19.83 | `fearing-cascading-labor-market-displacement` (64, $z$=30.5); `mourning-social-atomization-and-disconnection` (48, $z$=16.7); `eroding-deep-understanding-and-creativity` (39, $z$=17.5); `surfacing-acute-despair-and-mental-health-crisis` (11, $z$=6.4); `dreading-futures-for-children-and-parenting` (7, $z$=4.8) | *Epistemic depth:* Platform mastery $\leftrightarrow$ Shallow verification fatigue · *Severity:* Career fear $\leftrightarrow$ Reproductive dread & despair |
-| **`AX7`** Negative Cases | **Outcome-Oriented Thriving & Pragmatic Refusal** | 137 (19.4%) | 23.90 | `thriving-through-outcome-oriented-ai-leverage` (50, $z$=36.3); `treating-ai-pragmatically-without-distress` (42, $z$=8.4); `rejecting-universal-ai-reliance-claims` (32, $z$=22.8); `dismissing-doomerism-and-laptop-myopia` (22, $z$=11.2) | *Reward orientation:* Process-crafting $\leftrightarrow$ Outcome-shipping · *Volition:* Coerced immersion $\leftrightarrow$ Bounded non-adoption |
-| **`AXM`** Quarantined Meta | **Platform Norms, Meme Culture & Tangential Banter** | 83 (11.7%) | 40.47 | `engaging-in-tangential-hn-banter` (57, $z$=28.0); `policing-hn-norms-and-post-authenticity` (19, $z$=13.7); `critiquing-maxxing-slang-and-optimization-culture` (10, $z$=20.2) | *Relevance:* Lighthearted pleasantries $\leftrightarrow$ Bot/spam norm policing |
+| Axial ID & Paradigm Role         | Category Title                                             | Reach ($n$, %) | Cohesion $z$ | Member Open Codes ($n$, $z$)                                                                                                                                                                                                                                                                                                                                                                    | Core Dimensional Spectra                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------- | -------------: | -----------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`AX1`** Causal Conditions      | **Structural Velocity & Corporate Throughput Ratchets**    |     93 (13.1%) |        27.39 | `enduring-relentless-acceleration-and-backlogs` (63, $z$=24.1); `facing-escalating-management-expectations` (31, $z$=23.2); `contesting-historical-analogies-over-speed` (12, $z$=8.4)                                                                                                                                                                                                          | _Pace extraction:_ Learning slack $\leftrightarrow$ Infinite backlog treadmill · _Adaptation horizon:_ Decades $\leftrightarrow$ Months                        |
+| **`AX2`** Central Phenomenon     | **Hollow Exhaustion, Craft Loss & Role Alienation**        |    182 (25.7%) |        36.93 | `losing-craft-and-mental-model-joy` (81, $z$=50.1); `chasing-compulsive-vibecoding-dopamine` (56, $z$=22.7); `becoming-reluctant-ai-supervisor` (34, $z$=26.4); `experiencing-professional-identity-rupture` (24, $z$=10.0); `expressing-concise-burnout-solidarity` (23, $z$=16.1); `recoiling-from-intimate-ai-surrogacy` (5, $z$=4.2); `faking-enthusiasm-under-luddite-stigma` (5, $z$=2.7) | _Dopamine valence:_ Craft starvation $\leftrightarrow$ Compulsive overstimulation · _Role autonomy:_ Hands-on craft $\leftrightarrow$ Reluctant supervision    |
+| **`AX3`** Contextual Conditions  | **Ecosystem Saturation, Slop & Systemic Backdrop**         |    211 (29.8%) |        16.68 | `confronting-shovelware-glut-and-saturation` (72, $z$=43.7); `critiquing-ai-slop-and-capability-limits` (56, $z$=24.4); `diagnosing-capitalist-and-ecological-doom` (53, $z$=19.4); `tracing-burnout-to-pre-ai-dysfunction` (47, $z$=8.5); `evaluating-everyday-domestic-ai-utility` (15, $z$=22.3); `contrasting-us-hustle-with-european-norms` (6, $z$=6.3)                                   | _Signal-to-noise:_ Durable value $\leftrightarrow$ Throwaway slop · _Labor regime:_ US fight-or-flight $\leftrightarrow$ European norms                        |
+| **`AX4`** Intervening Conditions | **Agency Framing, Tenure & Cognitive Reframing**           |    176 (24.9%) |        21.63 | `attributing-exhaustion-to-internal-agency` (70, $z$=35.1); `historicizing-disruption-and-questioning-naturalness` (56, $z$=16.6); `differentiating-impact-by-career-stage` (37, $z$=22.8); `reframing-ai-as-abstract-delegation` (25, $z$=22.8); `contesting-remote-work-loneliness-narratives` (8, $z$=16.0)                                                                                  | _Locus of control:_ External inevitability $\leftrightarrow$ Internal agency · _Abstraction stance:_ Execution loss $\leftrightarrow$ Architectural delegation |
+| **`AX5`** Action / Strategies    | **Boundary Reclamation, Embodiment & Value Realignment**   |    175 (24.7%) |        34.24 | `enforcing-digital-boundaries-and-ai-free-hobbies` (86, $z$=44.3); `decoupling-identity-and-realigning-values` (46, $z$=14.8); `pursuing-physical-embodiment-and-exercise` (42, $z$=20.6); `curating-selective-human-ai-boundaries` (32, $z$=22.5); `debating-radical-ai-resistance-and-governance` (12, $z$=13.1)                                                                              | _Human-AI boundary:_ Offline sanctuary $\leftrightarrow$ Selective cruft delegation · _Scale:_ Personal hygiene $\leftrightarrow$ Radical resistance           |
+| **`AX6`** Consequences           | **Epistemic Erosion, Atomization & Existential Precarity** |    157 (22.2%) |        19.83 | `fearing-cascading-labor-market-displacement` (64, $z$=30.5); `mourning-social-atomization-and-disconnection` (48, $z$=16.7); `eroding-deep-understanding-and-creativity` (39, $z$=17.5); `surfacing-acute-despair-and-mental-health-crisis` (11, $z$=6.4); `dreading-futures-for-children-and-parenting` (7, $z$=4.8)                                                                          | _Epistemic depth:_ Platform mastery $\leftrightarrow$ Shallow verification fatigue · _Severity:_ Career fear $\leftrightarrow$ Reproductive dread & despair    |
+| **`AX7`** Negative Cases         | **Outcome-Oriented Thriving & Pragmatic Refusal**          |    137 (19.4%) |        23.90 | `thriving-through-outcome-oriented-ai-leverage` (50, $z$=36.3); `treating-ai-pragmatically-without-distress` (42, $z$=8.4); `rejecting-universal-ai-reliance-claims` (32, $z$=22.8); `dismissing-doomerism-and-laptop-myopia` (22, $z$=11.2)                                                                                                                                                    | _Reward orientation:_ Process-crafting $\leftrightarrow$ Outcome-shipping · _Volition:_ Coerced immersion $\leftrightarrow$ Bounded non-adoption               |
+| **`AXM`** Quarantined Meta       | **Platform Norms, Meme Culture & Tangential Banter**       |     83 (11.7%) |        40.47 | `engaging-in-tangential-hn-banter` (57, $z$=28.0); `policing-hn-norms-and-post-authenticity` (19, $z$=13.7); `critiquing-maxxing-slang-and-optimization-culture` (10, $z$=20.2)                                                                                                                                                                                                                 | _Relevance:_ Lighthearted pleasantries $\leftrightarrow$ Bot/spam norm policing                                                                                |
 
-![Figure 4. Structural Co-Occurrence Architecture: Polarized Pathways in Grounded Theory](/home/sora/.gemini/antigravity/brain/fd856431-2483-44fe-b704-56b845fae3e6/figures/fig4_axial_cooccurrence_and_pmi.webp)
+![Figure 4. Structural Co-Occurrence Architecture: Polarized Pathways in Grounded Theory](figures/fig4_axial_cooccurrence_and_pmi.webp)
 
 The signed PMI heatmap (Figure 4A) reveals a sharp structural split across the corpus. On one side sits **the hollow-acceleration spiral**: corporate velocity (`AX1`) pairs strongly with craft loss and alienation (`AX2`, $n=34$, $\text{PMI}=+0.51$) as well as epistemic and economic precarity (`AX6`, $n=30$, $\text{PMI}=+0.54$), while alienation feeds precarity ($n=47$, $\text{PMI}=+0.22$). On the opposite side sits **the agency-reclamation circuit**: intervening agency and cognitive reframing (`AX4`) bridge powerfully to thriving and pragmatic refusal (`AX7`, $n=60$, $\text{PMI}=+0.82$, the highest positive axial link in the corpus) and to boundary-setting strategies (`AX5`, $n=53$, $\text{PMI}=+0.28$), which in turn reinforce equilibrium (`AX5` $\leftrightarrow$ `AX7`, $n=37$, $\text{PMI}=+0.13$).
 
@@ -197,17 +197,17 @@ flowchart TD
     BUF3 --> OUT_POS
 ```
 
-*Diagram 3. Substantive Grounded Theory model of **Renegotiating Human Agency Under Frictionless Acceleration**, mapping reinforcing exhaustion loops against agency-restoring buffer pathways.*
+_Diagram 3. Substantive Grounded Theory model of **Renegotiating Human Agency Under Frictionless Acceleration**, mapping reinforcing exhaustion loops against agency-restoring buffer pathways._
 
 Six formal, testable propositions translate this storyline into specific causal claims and explicit boundary conditions, grounded jointly in quantitative patterns (Figures 4 and 5) and verbatim participant voices.
 
-![Figure 5. Quantitative Grounding of Propositions: Agency Bifurcation & Coping Pathways](/home/sora/.gemini/antigravity/brain/fd856431-2483-44fe-b704-56b845fae3e6/figures/fig5_proposition_pathways.webp)
+![Figure 5. Quantitative Grounding of Propositions: Agency Bifurcation & Coping Pathways](figures/fig5_proposition_pathways.webp)
 
 ---
 
 ### Proposition 1 (P1): Craft-Supervision Inversion and Intrinsic Reward Collapse
 
-> **Proposition:** *When AI tools take over hands-on problem solving and leave engineers to police generated code, developers whose satisfaction and identity rest on craft suffer hollow exhaustion, shallower understanding, and identity rupture rather than relief.*
+> **Proposition:** _When AI tools take over hands-on problem solving and leave engineers to police generated code, developers whose satisfaction and identity rest on craft suffer hollow exhaustion, shallower understanding, and identity rupture rather than relief._
 
 In embedding space, `losing-craft-and-mental-model-joy` ($n=81$, 11.4%) forms the tightest cluster in the entire dataset ($z=50.13$), and 74% of its tagged comments confirm exhaustion (Figure 5A). That craft loss co-occurs far above chance with `eroding-deep-understanding-and-creativity` ($n=19$, 4.26× lift, $\text{PMI}=2.09$), `becoming-reluctant-ai-supervisor` ($n=16$, 4.11× lift, $\text{PMI}=2.04$; 79% confirming), and `experiencing-professional-identity-rupture` ($n=11$, 4.01× lift, $\text{PMI}=2.00$).
 
@@ -239,7 +239,7 @@ Between total alienation and total delegation, a third path preserves craft thro
 
 ### Proposition 2 (P2): Bimodal Dopamine Dysregulation Under Frictionless Execution
 
-> **Proposition:** *Frictionless execution exhausts practitioners from opposite ends of the reward spectrum: it starves craft-oriented developers of slow, earned satisfaction while overstimulating compulsive builders whose rapid idea-to-prototype loops strip away natural stopping cues.*
+> **Proposition:** _Frictionless execution exhausts practitioners from opposite ends of the reward spectrum: it starves craft-oriented developers of slow, earned satisfaction while overstimulating compulsive builders whose rapid idea-to-prototype loops strip away natural stopping cues._
 
 Alongside the 81 comments grieving dopamine starvation sit 56 accounts of dopamine overstimulation (`chasing-compulsive-vibecoding-dopamine`, $z=22.73$; 48% confirming, 45% nuancing). Because rapid iteration removes built-in pauses, compulsive vibecoders reach for `enforcing-digital-boundaries-and-ai-free-hobbies` at 19% (Figure 5B; $n=15$, 2.21× lift), the highest stressor-to-strategy response in the corpus.
 
@@ -267,7 +267,7 @@ Meanwhile, confronting an oversupplied market (`confronting-shovelware-glut-and-
 
 ### Proposition 3 (P3): The Organizational Throughput Ratchet and Performative Compliance
 
-> **Proposition:** *Faster task execution never buys engineers rest when management converts AI hype into escalated quotas and infinite backlogs; instead, that corporate ratchet deepens layoff anxiety and coerces performative enthusiasm under workplace Luddite stigma.*
+> **Proposition:** _Faster task execution never buys engineers rest when management converts AI hype into escalated quotas and infinite backlogs; instead, that corporate ratchet deepens layoff anxiety and coerces performative enthusiasm under workplace Luddite stigma._
 
 No two open codes co-occur more disproportionately than `enduring-relentless-acceleration-and-backlogs` ($n=63$, $z=24.14$) and `facing-escalating-management-expectations` ($n=31$, $z=23.16$; 81% confirming, Figure 5A), linking at **$n=13$ and 4.71× lift ($\text{PMI}=2.24$)** (Figure 4B). Escalating corporate expectations also tie directly to displacement fear ($n=8$, 2.85× lift), while reluctant supervision tracks relentless backlogs ($n=9$, 2.97× lift).
 
@@ -291,7 +291,7 @@ Workers recount how executive hype turns speed into performative telemetry, floo
 
 ### Proposition 4 (P4): Career-Stage Bifurcation Across Displacement Dread and Leverage
 
-> **Proposition:** *Career tenure splits practitioners into opposite trajectories: early-career entrants and mid-career craft specialists face acute displacement dread and skill lock-in, whereas seasoned product builders and vision-driven orchestrators gain unprecedented leverage.*
+> **Proposition:** _Career tenure splits practitioners into opposite trajectories: early-career entrants and mid-career craft specialists face acute displacement dread and skill lock-in, whereas seasoned product builders and vision-driven orchestrators gain unprecedented leverage._
 
 Within the co-occurrence graph (Figure 4B), `differentiating-impact-by-career-stage` ($n=37$, $z=22.81$) stands out for pulling equally hard in opposite directions. It bridges at nearly identical strength to `fearing-cascading-labor-market-displacement` ($n=12$, 3.59× lift, $\text{PMI}=1.84$) and to `thriving-through-outcome-oriented-ai-leverage` ($n=9$, 3.44× lift, $\text{PMI}=1.78$).
 
@@ -317,7 +317,7 @@ Product-minded builders who spent decades blocked by boilerplate tell the mirror
 
 ### Proposition 5 (P5): Internalized Agency and Embodied Boundaries as Primary Resilience Buffers
 
-> **Proposition:** *Practitioners protect psychological equilibrium most reliably when they claim internal locus of control and enact that agency through AI-free hobbies, physical embodiment, and deliberate decoupling of self-worth from programming.*
+> **Proposition:** _Practitioners protect psychological equilibrium most reliably when they claim internal locus of control and enact that agency through AI-free hobbies, physical embodiment, and deliberate decoupling of self-worth from programming._
 
 No open code appears more often across the 708 comments than `enforcing-digital-boundaries-and-ai-free-hobbies` ($n=86$, 12.1%, $z=44.31$). Together with internal agency and somatic practice, it forms a tightly bound resilience triangle: `attributing-exhaustion-to-internal-agency` pairs with digital boundaries in 29 comments (3.41× lift, the highest raw co-occurrence in the corpus); digital boundaries pair with `pursuing-physical-embodiment-and-exercise` in 19 comments (3.72× lift) and with `treating-ai-pragmatically-without-distress` in 15 comments (2.94× lift); and `decoupling-identity-and-realigning-values` pairs with physical embodiment in 8 comments (2.93× lift).
 
@@ -333,7 +333,7 @@ Those resilient voices consistently move from mental reframing to concrete physi
 
 > "You can totally still just live and enjoy life if you choose. I know because it’s how I live my life. I don’t have ANY personal projects. Software is something I get paid to do - and I’m lucky that I love doing it - not something I do in my free time. [...] I read novels every day, walk in the woods, talk to friends, and generally seek maximum engagement with, and enjoyment from, this limited-time experience we call life." (`donkey_brains`[^30])
 
-**Boundary Limits:** Individual habits cannot solve structural or clinical despair. Among commenters focused on **Displacement and Systemic Doom** ($n=110$, Figure 5B), digital boundaries fall to just 3%. In their place rise stoic withdrawal (`renegat0x0`: *"as a true stoic you dont think about problems you cannot fix"*[^31]), radical infrastructure talk (`debating-radical-ai-resistance-and-governance`, $n=12$; `mrtesthah`: *"The data centers have physical locations."*[^32]), hesitation over having children (`incognito_robot`: *"Honestly this precarious situation that our field is in is making me doubt if having kids is a good idea."*[^33]), structural critiques of capitalism (`bonehurtjuice`: *"It's not AI. The exhaustion is from capitalism."*[^34]), and grave personal disclosures of suicide:
+**Boundary Limits:** Individual habits cannot solve structural or clinical despair. Among commenters focused on **Displacement and Systemic Doom** ($n=110$, Figure 5B), digital boundaries fall to just 3%. In their place rise stoic withdrawal (`renegat0x0`: _"as a true stoic you dont think about problems you cannot fix"_[^31]), radical infrastructure talk (`debating-radical-ai-resistance-and-governance`, $n=12$; `mrtesthah`: _"The data centers have physical locations."_[^32]), hesitation over having children (`incognito_robot`: _"Honestly this precarious situation that our field is in is making me doubt if having kids is a good idea."_[^33]), structural critiques of capitalism (`bonehurtjuice`: _"It's not AI. The exhaustion is from capitalism."_[^34]), and grave personal disclosures of suicide:
 
 > "Suicide has been on the rise and this Christmas I heard of 2 male family members taking their lives. [...] If you feel hopeless, step back. Like really step back. Life truly can be precious and it can also be hell. Only difference between those two states is time. It takes time to rest. It takes time to heal." (`johndear223`[^35])
 
@@ -341,7 +341,7 @@ Those resilient voices consistently move from mental reframing to concrete physi
 
 ### Proposition 6 (P6): Intimate AI Surrogacy, Social Atomization, and the Contested "We"
 
-> **Proposition:** *When instant AI answers replace peer troubleshooting and spill into parenting or personal advice, they deepen pre-existing remote-work isolation and provoke moral recoil; yet non-adopters forcefully reject that universal "we," and adaptive teams redirect human collaboration upward in abstraction.*
+> **Proposition:** _When instant AI answers replace peer troubleshooting and spill into parenting or personal advice, they deepen pre-existing remote-work isolation and provoke moral recoil; yet non-adopters forcefully reject that universal "we," and adaptive teams redirect human collaboration upward in abstraction._
 
 In the co-occurrence data, `mourning-social-atomization-and-disconnection` ($n=48$, $z=16.68$) tracks pre-existing industry dysfunction ($n=8$, 2.51× lift), indicating that AI compounds an isolation remote work already began. Directly opposing that trajectory, `rejecting-universal-ai-reliance-claims` ($n=32$, $z=22.80$) links tightly to internal agency ($n=10$, 3.16× lift) and digital boundaries ($n=10$, 2.57× lift).
 
@@ -365,13 +365,13 @@ Confirming commenters grieve the loss of friendships forged through shared techn
 
 ### Quarantined Platform Noise (`AXM`, $n = 83$, $z = 40.47$)
 
-Isolating platform noise kept Hacker News habits from distorting substantive categories (`PMI = -1.82` to `-4.01` against every substantive axial group). Its three open codes capture lighthearted banter (`engaging-in-tangential-hn-banter`, $n=57$), suspicion of bot or spam accounts (`policing-hn-norms-and-post-authenticity`, $n=19$; `hypfer`: *"Exactly the kind of bot or bot-like account that reacts on trigger words without comprehending the context"*[^41]), and a self-contained debate over `"-maxxing"` slang (`critiquing-maxxing-slang-and-optimization-culture`, $n=10$; `GrollingGrakbor`: *"Would you say you'd rather be levelheadedmaxxing?"*[^42]).
+Isolating platform noise kept Hacker News habits from distorting substantive categories (`PMI = -1.82` to `-4.01` against every substantive axial group). Its three open codes capture lighthearted banter (`engaging-in-tangential-hn-banter`, $n=57$), suspicion of bot or spam accounts (`policing-hn-norms-and-post-authenticity`, $n=19$; `hypfer`: _"Exactly the kind of bot or bot-like account that reacts on trigger words without comprehending the context"_[^41]), and a self-contained debate over `"-maxxing"` slang (`critiquing-maxxing-slang-and-optimization-culture`, $n=10$; `GrollingGrakbor`: _"Would you say you'd rather be levelheadedmaxxing?"_[^42]).
 
 ### Scope Conditions and Methodological Limits
 
 Three boundaries qualify this substantive theory:
 
-1. **Community Self-Selection:** Hacker News skews toward experienced, Western, software-focused practitioners, and a confession titled *"I'm Exhausted"* naturally attracts both exhausted peers and vocal contrarians. Reported frequencies characterize this discourse community rather than a random probability sample of all software engineers.
+1. **Community Self-Selection:** Hacker News skews toward experienced, Western, software-focused practitioners, and a confession titled _"I'm Exhausted"_ naturally attracts both exhausted peers and vocal contrarians. Reported frequencies characterize this discourse community rather than a random probability sample of all software engineers.
 2. **Temporal Snapshot:** All 708 comments arrived during an 8.29-hour window in late December 2026, when year-end fatigue can sharpen reflection. Longitudinal observation is required to determine whether novelty decay (`GuB-42`[^12]) or corporate throughput ratchets (`gregates`[^16]) prevail over the next two years.
 3. **Hybrid Computational Coding:** Permutation cohesion tests ($35/38$ codes at $z \ge 5.0$), verbatim verification, and explicit negative-case audits lend unusual transparency to LLM-assisted Grounded Theory. Even so, single-pipeline automated coding complements rather than replaces multi-human inter-rater adjudication for clinical or regulatory decisions.
 
@@ -379,7 +379,7 @@ Three boundaries qualify this substantive theory:
 
 ## 7. Practical Implications
 
-1. **For Engineering Leaders:** Rewarding PR volume or token spend (`gregates`[^16]) fuels hollow burnout, throwaway output (`lunar_mycroft`: *"a ton of throwaway slop projects that are soon to be abandoned"*[^43]), and coerced compliance (`cafebabbe`[^18]). Durable teams instead protect time for deep platform understanding (`bheadmaster`[^3]), measure real customer impact over raw throughput, and reserve human collaboration for architectural design (`joshmarlow`[^40]).
+1. **For Engineering Leaders:** Rewarding PR volume or token spend (`gregates`[^16]) fuels hollow burnout, throwaway output (`lunar_mycroft`: _"a ton of throwaway slop projects that are soon to be abandoned"_[^43]), and coerced compliance (`cafebabbe`[^18]). Durable teams instead protect time for deep platform understanding (`bheadmaster`[^3]), measure real customer impact over raw throughput, and reserve human collaboration for architectural design (`joshmarlow`[^40]).
 2. **For Individual Practitioners:** Effective coping depends on diagnosing which dopamine pole is draining you. Craft-starved engineers regain satisfaction by delegating only boilerplate cruft (`spockz`[^8]) and protecting AI-free personal projects. Overstimulated vibecoders need firm stopping cues, physical embodiment, and an identity anchored beyond code (`FacelessJim`[^11], `monegator`[^28], `pjerem`[^19]).
 3. **For Qualitative Researchers:** Pairing fine-grained embedding micro-clusters ($k=24$ plus semantic outliers), permutation cohesion $z$-scores, and centroid dendrograms with Strauss & Corbin axial coding offers an auditable blueprint for large-corpus Grounded Theory. Its power lies in recognizing both where embeddings confirm human coding and where they blur opposing stances that only qualitative analysis can untangle.
 
@@ -387,47 +387,90 @@ Three boundaries qualify this substantive theory:
 
 ## Footnotes and Verbatim Comment References
 
-[^0]: Original HN post *"I'm Exhausted"* by `eayurt`, Dec 28, 2026 (`#51083345`, 1,747 points, 708 active comments): https://news.ycombinator.com/item?id=51083345
+[^0]: Original HN post _"I'm Exhausted"_ by `eayurt`, Dec 28, 2026 (`#51083345`, 1,747 points, 708 active comments): https://news.ycombinator.com/item?id=51083345
+
 [^1]: `11mariom` (`#51086220`, Confirming; codes: `becoming-reluctant-ai-supervisor`, `losing-craft-and-mental-model-joy`, `enduring-relentless-acceleration-and-backlogs`): https://news.ycombinator.com/item?id=51086220
+
 [^2]: `NL807` (`#51086756`, Confirming; codes: `losing-craft-and-mental-model-joy`, `becoming-reluctant-ai-supervisor`): https://news.ycombinator.com/item?id=51086756
+
 [^3]: `bheadmaster` (`#51085540`, Confirming; codes: `eroding-deep-understanding-and-creativity`, `losing-craft-and-mental-model-joy`, `becoming-reluctant-ai-supervisor`): https://news.ycombinator.com/item?id=51085540
+
 [^4]: `endriju` (`#51086538`, Confirming; codes: `losing-craft-and-mental-model-joy`, `eroding-deep-understanding-and-creativity`, `faking-enthusiasm-under-luddite-stigma`, `recoiling-from-intimate-ai-surrogacy`): https://news.ycombinator.com/item?id=51086538
+
 [^5]: `roloter` (`#51085719`, Confirming; codes: `losing-craft-and-mental-model-joy`, `experiencing-professional-identity-rupture`, `becoming-reluctant-ai-supervisor`): https://news.ycombinator.com/item?id=51085719
+
 [^6]: `ic4l` (`#51086850`, Disconfirming; codes: `thriving-through-outcome-oriented-ai-leverage`, `experiencing-professional-identity-rupture`, `attributing-exhaustion-to-internal-agency`, `differentiating-impact-by-career-stage`): https://news.ycombinator.com/item?id=51086850
+
 [^7]: `dools` (`#51085061`, Disconfirming; codes: `thriving-through-outcome-oriented-ai-leverage`): https://news.ycombinator.com/item?id=51085061
+
 [^8]: `spockz` (`#51085543`, Nuancing; codes: `curating-selective-human-ai-boundaries`, `reframing-ai-as-abstract-delegation`): https://news.ycombinator.com/item?id=51085543
+
 [^9]: `Ntrails` (`#51085159`, Confirming; codes: `losing-craft-and-mental-model-joy`, `becoming-reluctant-ai-supervisor`, `eroding-deep-understanding-and-creativity`): https://news.ycombinator.com/item?id=51085159
+
 [^10]: `mlitwiniuk` (`#51085721`, Confirming; codes: `chasing-compulsive-vibecoding-dopamine`, `becoming-reluctant-ai-supervisor`, `enduring-relentless-acceleration-and-backlogs`): https://news.ycombinator.com/item?id=51085721
+
 [^11]: `FacelessJim` (`#51085298`, Nuancing; codes: `chasing-compulsive-vibecoding-dopamine`, `enduring-relentless-acceleration-and-backlogs`, `enforcing-digital-boundaries-and-ai-free-hobbies`, `pursuing-physical-embodiment-and-exercise`): https://news.ycombinator.com/item?id=51085298
+
 [^12]: `GuB-42` (`#51087562`, Disconfirming; codes: `historicizing-disruption-and-questioning-naturalness`, `attributing-exhaustion-to-internal-agency`, `treating-ai-pragmatically-without-distress`): https://news.ycombinator.com/item?id=51087562
+
 [^13]: `big_paps` (`#51087186`, Nuancing; codes: `confronting-shovelware-glut-and-saturation`, `attributing-exhaustion-to-internal-agency`, `thriving-through-outcome-oriented-ai-leverage`): https://news.ycombinator.com/item?id=51087186
+
 [^14]: `reeredfdfdf` (`#51089497`, Nuancing; codes: `confronting-shovelware-glut-and-saturation`, `fearing-cascading-labor-market-displacement`): https://news.ycombinator.com/item?id=51089497
+
 [^15]: `altmanaltman` (`#51085505`, Confirming; codes: `facing-escalating-management-expectations`, `enduring-relentless-acceleration-and-backlogs`): https://news.ycombinator.com/item?id=51085505
+
 [^16]: `gregates` (`#51088756`, Nuancing; codes: `facing-escalating-management-expectations`, `differentiating-impact-by-career-stage`, `enduring-relentless-acceleration-and-backlogs`, `fearing-cascading-labor-market-displacement`): https://news.ycombinator.com/item?id=51088756
+
 [^17]: `throwaway63467` (`#51085404`, Nuancing; codes: `becoming-reluctant-ai-supervisor`, `critiquing-ai-slop-and-capability-limits`, `enduring-relentless-acceleration-and-backlogs`): https://news.ycombinator.com/item?id=51085404
+
 [^18]: `cafebabbe` (`#51088338`, Confirming; codes: `faking-enthusiasm-under-luddite-stigma`, `mourning-social-atomization-and-disconnection`, `losing-craft-and-mental-model-joy`, `eroding-deep-understanding-and-creativity`): https://news.ycombinator.com/item?id=51088338
+
 [^19]: `pjerem` (`#51084270`, Nuancing; codes: `tracing-burnout-to-pre-ai-dysfunction`, `decoupling-identity-and-realigning-values`, `pursuing-physical-embodiment-and-exercise`): https://news.ycombinator.com/item?id=51084270
+
 [^20]: `CraftingLinks` (`#51085083`, Nuancing; codes: `contrasting-us-hustle-with-european-norms`): https://news.ycombinator.com/item?id=51085083
+
 [^21]: `rctittle` (`#51088092`, Nuancing; codes: `becoming-reluctant-ai-supervisor`, `differentiating-impact-by-career-stage`, `losing-craft-and-mental-model-joy`, `enduring-relentless-acceleration-and-backlogs`): https://news.ycombinator.com/item?id=51088092
+
 [^22]: `afavour` (`#51084851`, Confirming; codes: `losing-craft-and-mental-model-joy`, `fearing-cascading-labor-market-displacement`, `differentiating-impact-by-career-stage`): https://news.ycombinator.com/item?id=51084851
+
 [^23]: `feoren` (`#51089749`, Confirming; codes: `fearing-cascading-labor-market-displacement`, `diagnosing-capitalist-and-ecological-doom`, `differentiating-impact-by-career-stage`): https://news.ycombinator.com/item?id=51089749
+
 [^24]: `erlich` (`#51087720`, Nuancing; codes: `thriving-through-outcome-oriented-ai-leverage`, `confronting-shovelware-glut-and-saturation`): https://news.ycombinator.com/item?id=51087720
+
 [^25]: `mbrgbr` (`#51085080`, Disconfirming; codes: `dismissing-doomerism-and-laptop-myopia`): https://news.ycombinator.com/item?id=51085080
+
 [^26]: `dbolgheroni` (`#51088120`, Confirming; codes: `contesting-historical-analogies-over-speed`): https://news.ycombinator.com/item?id=51088120
+
 [^27]: `komali2` (`#51085346`, Nuancing; codes: `attributing-exhaustion-to-internal-agency`, `confronting-shovelware-glut-and-saturation`, `enforcing-digital-boundaries-and-ai-free-hobbies`): https://news.ycombinator.com/item?id=51085346
+
 [^28]: `monegator` (`#51084174`, Nuancing; codes: `pursuing-physical-embodiment-and-exercise`, `mourning-social-atomization-and-disconnection`): https://news.ycombinator.com/item?id=51084174
+
 [^29]: `mattgreenrocks` (`#51086901`, Nuancing; codes: `decoupling-identity-and-realigning-values`, `experiencing-professional-identity-rupture`, `chasing-compulsive-vibecoding-dopamine`): https://news.ycombinator.com/item?id=51086901
+
 [^30]: `donkey_brains` (`#51086944`, Disconfirming; codes: `attributing-exhaustion-to-internal-agency`, `treating-ai-pragmatically-without-distress`, `enforcing-digital-boundaries-and-ai-free-hobbies`, `decoupling-identity-and-realigning-values`): https://news.ycombinator.com/item?id=51086944
+
 [^31]: `renegat0x0` (`#51085008`, Nuancing; codes: `decoupling-identity-and-realigning-values`, `enforcing-digital-boundaries-and-ai-free-hobbies`, `diagnosing-capitalist-and-ecological-doom`): https://news.ycombinator.com/item?id=51085008
+
 [^32]: `mrtesthah` (`#51084111`, Confirming; codes: `debating-radical-ai-resistance-and-governance`): https://news.ycombinator.com/item?id=51084111
+
 [^33]: `incognito_robot` (`#51085425`, Confirming; codes: `dreading-futures-for-children-and-parenting`): https://news.ycombinator.com/item?id=51085425
+
 [^34]: `bonehurtjuice` (`#51088242`, Disconfirming; codes: `diagnosing-capitalist-and-ecological-doom`, `tracing-burnout-to-pre-ai-dysfunction`): https://news.ycombinator.com/item?id=51088242
+
 [^35]: `johndear223` (`#51089459`, Confirming; codes: `surfacing-acute-despair-and-mental-health-crisis`): https://news.ycombinator.com/item?id=51089459
+
 [^36]: `flashblaze` (`#51087759`, Confirming; codes: `mourning-social-atomization-and-disconnection`): https://news.ycombinator.com/item?id=51087759
+
 [^37]: `archargelod` (`#51085013`, Nuancing; codes: `recoiling-from-intimate-ai-surrogacy`, `rejecting-universal-ai-reliance-claims`): https://news.ycombinator.com/item?id=51085013
+
 [^38]: `seba_dos1` (`#51087554`, Disconfirming; codes: `rejecting-universal-ai-reliance-claims`): https://news.ycombinator.com/item?id=51087554
+
 [^39]: `cpursley` (`#51084386`, Disconfirming; codes: `contesting-remote-work-loneliness-narratives`): https://news.ycombinator.com/item?id=51084386
+
 [^40]: `joshmarlow` (`#51089628`, Disconfirming; codes: `reframing-ai-as-abstract-delegation`, `curating-selective-human-ai-boundaries`): https://news.ycombinator.com/item?id=51089628
+
 [^41]: `hypfer` (`#51084219`, Meta/Tangent; codes: `policing-hn-norms-and-post-authenticity`): https://news.ycombinator.com/item?id=51084219
+
 [^42]: `GrollingGrakbor` (`#51085528`, Meta/Tangent; codes: `critiquing-maxxing-slang-and-optimization-culture`, `engaging-in-tangential-hn-banter`): https://news.ycombinator.com/item?id=51085528
+
 [^43]: `lunar_mycroft` (`#51087304`, Confirming; codes: `critiquing-ai-slop-and-capability-limits`, `confronting-shovelware-glut-and-saturation`): https://news.ycombinator.com/item?id=51087304
