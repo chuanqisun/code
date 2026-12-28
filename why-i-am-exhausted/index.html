@@ -1,0 +1,2715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Why "I am Exhausted" | A Grounded Theory Analysis of HN #51083345</title>
+  <style>
+    :root {
+      --paper: #ffffff;
+      --ink: #111111;
+      --ink-soft: #3a3a3a;
+      --ink-muted: #666666;
+      --ink-faint: #8c8c8c;
+      --rule: #e5e5e5;
+      --rule-strong: #111111;
+      --accent: #b91c1c;
+      --accent-soft: #fef2f2;
+      --mono-tint: #f5f5f5;
+      --serif: "Charter", "Iowan Old Style", "Palatino Linotype", Georgia, Cambria, "Times New Roman", serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+      --measure: 67ch;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 18.5px;
+      line-height: 1.72;
+    }
+
+    /* Hairline reading progress indicator */
+    #reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 1000;
+      transition: width 60ms linear;
+    }
+
+    /* Editorial layout grid: slim sticky TOC rail + 67ch reading column + wide breakouts */
+    .page-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 4.5rem 1.5rem 7rem;
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      column-gap: 4rem;
+      align-items: start;
+    }
+
+    /* Sticky left margin navigation (no box, no border) */
+    .margin-toc {
+      position: sticky;
+      top: 3.5rem;
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .margin-toc-label {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-weight: 600;
+      font-size: 10.5px;
+      color: var(--ink-faint);
+      margin: 0 0 1rem;
+    }
+
+    .margin-toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .margin-toc a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      display: block;
+      padding-left: 0.7rem;
+      border-left: 1.5px solid transparent;
+      transition: color 140ms ease, border-color 140ms ease;
+    }
+
+    .margin-toc a:hover {
+      color: var(--ink);
+    }
+
+    .margin-toc a.active {
+      color: var(--ink);
+      font-weight: 600;
+      border-left-color: var(--accent);
+    }
+
+    .margin-toc .toc-meta {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--rule);
+      color: var(--ink-faint);
+      font-size: 11px;
+      line-height: 1.55;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main editorial column */
+    main {
+      min-width: 0;
+    }
+
+    .prose {
+      max-width: var(--measure);
+    }
+
+    .wide {
+      max-width: 960px;
+    }
+
+    /* Masthead */
+    header.masthead {
+      max-width: var(--measure);
+      margin-bottom: 3.4rem;
+    }
+
+    .kicker {
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 0.85rem;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(2.45rem, 4.6vw, 3.35rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      margin: 0 0 1.25rem;
+      color: var(--ink);
+    }
+
+    .dek {
+      font-family: var(--serif);
+      font-size: 1.24rem;
+      line-height: 1.52;
+      color: var(--ink-soft);
+      margin: 0 0 1.75rem;
+      font-weight: 400;
+    }
+
+    .byline-strip {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+      padding-top: 1rem;
+      border-top: 1.5px solid var(--rule-strong);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .byline-strip strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .byline-strip a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: var(--rule);
+      text-underline-offset: 2px;
+    }
+
+    .byline-strip a:hover {
+      text-decoration-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Headings: generous whitespace, zero heavy dividers */
+    section {
+      margin-top: 4.75rem;
+    }
+
+    section:first-of-type {
+      margin-top: 0;
+    }
+
+    .sec-index {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      display: block;
+      margin-bottom: 0.45rem;
+    }
+
+    h2 {
+      font-family: var(--serif);
+      font-size: 1.72rem;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      font-weight: 700;
+      margin: 0 0 1.35rem;
+      max-width: var(--measure);
+      color: var(--ink);
+    }
+
+    h3 {
+      font-family: var(--sans);
+      font-size: 1.02rem;
+      line-height: 1.35;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 2.6rem 0 0.8rem;
+      max-width: var(--measure);
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 1.25rem;
+      max-width: var(--measure);
+    }
+
+    ol.method-list {
+      max-width: var(--measure);
+      margin: 0 0 1.5rem;
+      padding-left: 1.35rem;
+    }
+
+    ol.method-list li {
+      margin-bottom: 0.7rem;
+      padding-left: 0.25rem;
+    }
+
+    ol.method-list li::marker {
+      font-family: var(--sans);
+      font-size: 0.85em;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* Single accented thesis statement (no box, only a surgical left accent rule) */
+    .core-thesis {
+      max-width: var(--measure);
+      margin: 2.2rem 0 2.6rem;
+      padding: 0.2rem 0 0.2rem 1.45rem;
+      border-left: 2.5px solid var(--accent);
+    }
+
+    .core-thesis-label {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 0.45rem;
+    }
+
+    .core-thesis-title {
+      font-family: var(--serif);
+      font-size: 1.32rem;
+      line-height: 1.3;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 0.7rem;
+    }
+
+    .core-thesis p {
+      font-size: 1rem;
+      line-height: 1.68;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    /* Key KPI strip: pure typography, zero boxes */
+    .kpi-strip {
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.5rem 2rem;
+      margin: 2.4rem 0 2.8rem;
+      padding: 1.35rem 0;
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--sans);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-val {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .kpi-val.accent {
+      color: var(--accent);
+    }
+
+    .kpi-lbl {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 0.35rem;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 0.15rem;
+      line-height: 1.4;
+    }
+
+    /* Inline technical tokens */
+    code {
+      font-family: var(--mono);
+      font-size: 0.8em;
+      background: var(--mono-tint);
+      padding: 0.1em 0.32em;
+      border-radius: 2px;
+      color: var(--ink);
+    }
+
+    .stat {
+      font-family: var(--sans);
+      font-size: 0.88em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-soft);
+    }
+
+    /* Proposition blocks: pure typographic rhythm, no enclosed card */
+    .proposition {
+      margin-top: 3.2rem;
+      padding-top: 1.6rem;
+      border-top: 1px solid var(--rule);
+      max-width: var(--measure);
+    }
+
+    .prop-header {
+      display: flex;
+      align-items: baseline;
+      gap: 0.65rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .prop-id {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .prop-title {
+      font-family: var(--serif);
+      font-size: 1.28rem;
+      line-height: 1.28;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .prop-statement {
+      font-style: italic;
+      font-size: 1.04rem;
+      line-height: 1.62;
+      color: var(--ink);
+      margin: 0 0 1.25rem;
+    }
+
+    /* Verbatim participant quotes: clean indentation, whisper hairline, zero background fill */
+    blockquote.verbatim {
+      max-width: 62ch;
+      margin: 1.15rem 0 1.25rem 0.6rem;
+      padding: 0.1rem 0 0.1rem 1.2rem;
+      border-left: 1.5px solid #cccccc;
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--ink-soft);
+    }
+
+    blockquote.verbatim .cite-author {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-style: normal;
+      color: var(--ink-muted);
+      margin-left: 0.35rem;
+      white-space: nowrap;
+    }
+
+    .boundary-label {
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      margin-right: 0.35rem;
+    }
+
+    /* Booktabs scientific tables (no vertical borders, no shaded stripes) */
+    .table-wrap {
+      max-width: 960px;
+      margin: 2.2rem 0 2.6rem;
+      overflow-x: auto;
+    }
+
+    .table-caption {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-bottom: 0.65rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .table-caption strong {
+      color: var(--ink);
+    }
+
+    table.booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.48;
+      font-variant-numeric: tabular-nums;
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    table.booktabs thead th {
+      text-align: left;
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      padding: 0.7rem 0.75rem 0.65rem 0;
+      border-bottom: 1px solid var(--rule-strong);
+      vertical-align: bottom;
+    }
+
+    table.booktabs thead th.num,
+    table.booktabs tbody td.num {
+      text-align: right;
+      padding-right: 1.1rem;
+      white-space: nowrap;
+    }
+
+    table.booktabs tbody td {
+      padding: 0.75rem 0.75rem 0.75rem 0;
+      border-bottom: 1px solid #eeeeee;
+      vertical-align: top;
+      color: var(--ink-soft);
+    }
+
+    table.booktabs tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.booktabs tbody td strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .ax-code-tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .ax-code-tag.accent {
+      color: var(--accent);
+    }
+
+    .role-sub {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 0.1rem;
+    }
+
+    .open-code-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      text-decoration: underline;
+      text-decoration-color: #d4d4d4;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+
+    .open-code-btn:hover,
+    .open-code-btn.active {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+
+    #code-def-readout {
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      padding: 0.8rem 0 0.2rem;
+      min-height: 2.2rem;
+    }
+
+    /* Figures: wide breakout, pure white canvas, click to zoom */
+    figure.data-fig {
+      max-width: 960px;
+      margin: 2.8rem 0 3.2rem;
+      padding: 0;
+    }
+
+    figure.data-fig img {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: zoom-in;
+      transition: opacity 150ms ease;
+    }
+
+    figure.data-fig img:hover {
+      opacity: 0.96;
+    }
+
+    figure.data-fig figcaption {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      margin-top: 0.8rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--rule);
+      max-width: 82ch;
+    }
+
+    figure.data-fig figcaption strong {
+      color: var(--ink);
+    }
+
+    .zoom-hint {
+      color: var(--ink-faint);
+      font-size: 11.5px;
+      margin-left: 0.4rem;
+    }
+
+    /* Interactive inline SVG diagram showcase (NO nested boxes, clean horizontal rules) */
+    figure.svg-widget {
+      max-width: 960px;
+      margin: 2.8rem 0 3.2rem;
+      padding: 1.25rem 0 1.1rem;
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .widget-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      margin-bottom: 1rem;
+      font-family: var(--sans);
+    }
+
+    .widget-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .widget-subtitle {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 0.15rem;
+    }
+
+    /* Ultra-clean text-tab exploration controls (zero pill boxes!) */
+    .explore-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.15rem;
+      font-family: var(--sans);
+      font-size: 12px;
+    }
+
+    .explore-btn {
+      appearance: none;
+      background: none;
+      border: none;
+      border-bottom: 1.5px solid transparent;
+      padding: 0.2rem 0;
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+
+    .explore-btn:hover {
+      color: var(--ink);
+    }
+
+    .explore-btn.active {
+      color: var(--accent);
+      font-weight: 700;
+      border-bottom-color: var(--accent);
+    }
+
+    .svg-stage {
+      width: 100%;
+      overflow-x: auto;
+      margin: 0.4rem 0 0.75rem;
+    }
+
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 680px;
+      user-select: none;
+    }
+
+    /* SVG interactive node & edge states */
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 160ms ease;
+    }
+
+    .svg-node rect.node-frame {
+      fill: #ffffff;
+      stroke: #111111;
+      stroke-width: 1.15;
+      transition: stroke 140ms ease, stroke-width 140ms ease, fill 140ms ease;
+    }
+
+    .svg-node:hover rect.node-frame {
+      stroke: var(--accent);
+      stroke-width: 1.65;
+    }
+
+    .svg-node.is-active rect.node-frame {
+      stroke: var(--accent);
+      stroke-width: 2;
+      fill: #fffafa;
+    }
+
+    .svg-node.is-dimmed {
+      opacity: 0.22;
+    }
+
+    .svg-edge {
+      transition: opacity 160ms ease, stroke 160ms ease, stroke-width 160ms ease;
+    }
+
+    .svg-edge.is-dimmed {
+      opacity: 0.1;
+    }
+
+    .svg-edge.is-highlight path {
+      stroke: var(--accent) !important;
+      stroke-width: 2.1 !important;
+    }
+
+    .svg-edge.is-highlight text {
+      fill: var(--accent) !important;
+      font-weight: 700;
+    }
+
+    /* Flush below-diagram inspection strip (no box, clean hairline top) */
+    .widget-inspector {
+      margin-top: 0.75rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--rule);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 0.9rem 2rem;
+    }
+
+    .insp-kicker {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--accent);
+      margin-bottom: 0.25rem;
+    }
+
+    .insp-heading {
+      font-family: var(--serif);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 0.35rem;
+    }
+
+    .insp-metrics {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 0.45rem;
+    }
+
+    .insp-quote {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      padding-left: 0.85rem;
+      border-left: 1.5px solid #cccccc;
+      margin: 0.3rem 0;
+    }
+
+    .insp-quote-meta {
+      font-family: var(--sans);
+      font-style: normal;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 0.25rem;
+    }
+
+    .insp-quote-meta a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: #cccccc;
+      text-underline-offset: 2px;
+    }
+
+    .insp-quote-meta a:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+
+    .case-bar {
+      display: flex;
+      height: 5px;
+      width: 100%;
+      max-width: 260px;
+      margin: 0.5rem 0 0.35rem;
+      background: #eeeeee;
+      overflow: hidden;
+    }
+
+    .case-bar span { display: block; height: 100%; }
+
+    /* Superscript footnotes & Tufte hover popover */
+    sup.fn-ref {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 0;
+      margin-left: 1px;
+    }
+
+    sup.fn-ref a {
+      color: var(--ink-muted);
+      text-decoration: none;
+      padding: 0 2px;
+      border-bottom: 1px solid transparent;
+    }
+
+    sup.fn-ref a:hover,
+    sup.fn-ref a:focus {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    #fn-popover {
+      position: fixed;
+      z-index: 900;
+      max-width: 370px;
+      background: #ffffff;
+      border: 1px solid #d4d4d4;
+      border-top: 2px solid var(--accent);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08);
+      padding: 0.85rem 1rem;
+      font-family: var(--sans);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      display: none;
+    }
+
+    #fn-popover .pop-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+
+    #fn-popover .pop-author {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    #fn-popover .pop-case {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    #fn-popover .pop-codes {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 0.45rem;
+    }
+
+    #fn-popover a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    #fn-popover a:hover {
+      text-decoration: underline;
+    }
+
+    /* Footnotes section */
+    section.footnotes {
+      margin-top: 5rem;
+      padding-top: 2rem;
+      border-top: 1.5px solid var(--rule-strong);
+      max-width: 960px;
+    }
+
+    .fn-list {
+      list-style: none;
+      margin: 1.25rem 0 0;
+      padding: 0;
+      columns: 2;
+      column-gap: 2.75rem;
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fn-list li {
+      break-inside: avoid;
+      margin-bottom: 0.65rem;
+      padding-left: 1.85rem;
+      text-indent: -1.85rem;
+    }
+
+    .fn-list li:target {
+      color: var(--ink);
+    }
+
+    .fn-num {
+      display: inline-block;
+      width: 1.55rem;
+      font-weight: 700;
+      color: var(--ink);
+      text-indent: 0;
+    }
+
+    .fn-list a {
+      color: var(--ink-soft);
+      text-decoration: underline;
+      text-decoration-color: #d4d4d4;
+      text-underline-offset: 2px;
+      word-break: break-all;
+    }
+
+    .fn-list a:hover {
+      color: var(--accent);
+      text-decoration-color: var(--accent);
+    }
+
+    .fn-back {
+      margin-left: 0.35rem;
+      text-decoration: none !important;
+      color: var(--ink-faint) !important;
+    }
+
+    .fn-back:hover {
+      color: var(--accent) !important;
+    }
+
+    /* Lightbox for 300-DPI WebP figures */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.97);
+      z-index: 1100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      cursor: zoom-out;
+    }
+
+    #lightbox.open {
+      display: flex;
+    }
+
+    #lightbox img {
+      max-width: 95vw;
+      max-height: 84vh;
+      object-fit: contain;
+    }
+
+    #lightbox-caption {
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 1rem;
+      max-width: 78ch;
+      text-align: center;
+    }
+
+    /* Responsive adaptation */
+    @media (max-width: 1080px) {
+      .page-shell {
+        grid-template-columns: 1fr;
+        padding-top: 2.5rem;
+      }
+      .margin-toc {
+        display: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+      body { font-size: 17px; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .widget-inspector { grid-template-columns: 1fr; }
+      .fn-list { columns: 1; }
+    }
+
+    @media print {
+      #reading-progress, .margin-toc, .explore-controls, .zoom-hint, #fn-popover, #lightbox {
+        display: none !important;
+      }
+      .page-shell {
+        display: block;
+        padding: 0;
+        max-width: 100%;
+      }
+      body { font-size: 11pt; line-height: 1.5; }
+      figure, blockquote, .proposition { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div id="reading-progress" aria-hidden="true"></div>
+
+  <div class="page-shell">
+    <!-- Left Margin Navigation -->
+    <aside class="margin-toc" aria-label="Contents">
+      <p class="margin-toc-label">Contents</p>
+      <ol>
+        <li><a href="#summary" class="active">Executive Summary</a></li>
+        <li><a href="#method">01 · Method (CAGT)</a></li>
+        <li><a href="#open-coding">02 · Open Coding</a></li>
+        <li><a href="#validation">03 · Validation</a></li>
+        <li><a href="#axial-coding">04 · Axial Coding</a></li>
+        <li><a href="#theory">05 · Substantive Theory</a></li>
+        <li><a href="#limits">06 · Meta &amp; Limits</a></li>
+        <li><a href="#implications">07 · Implications</a></li>
+        <li><a href="#footnotes">Footnotes (44)</a></li>
+      </ol>
+      <div class="toc-meta">
+        HN #51083345<br />
+        708 comments · 553 authors<br />
+        38 codes · 8 axial groups<br />
+        Median z = 19.82<br />
+        100% quotes verified
+      </div>
+    </aside>
+
+    <!-- Main Editorial Column -->
+    <main>
+      <header class="masthead" id="summary">
+        <p class="kicker">Computationally-Assisted Grounded Theory · Empirical Discourse Study</p>
+        <h1>Why &ldquo;I am Exhausted&rdquo;</h1>
+        <p class="dek">
+          When a veteran engineer confessed hollow fatigue in the age of AI on Hacker News, 553 practitioners answered in eight hours. Formal Grounded Theory across all 708 comments reveals why effortless execution drains some builders while liberating others.
+        </p>
+        <div class="byline-strip">
+          <strong>In Response To:</strong> <a href="https://news.ycombinator.com/item?id=51083345" target="_blank" rel="noopener noreferrer">Hacker News Thread #51083345</a> (<em>&ldquo;I'm Exhausted&rdquo;</em> by <code>eayurt</code><sup class="fn-ref"><a href="#fn-0" data-fn="0">0</a></sup>) &nbsp;&middot;&nbsp;
+          <strong>Sample:</strong> All <em>N</em> = 708 active comments (553 authors, 60,038 words, 334 root comments, 374 threaded replies, depths 0 to 6, posted over 8.29 hours on Dec 28, 2026) &nbsp;&middot;&nbsp;
+          <strong>Pipeline:</strong> <code>gemini-embedding-2</code> (1,536D) + Strauss &amp; Corbin / Charmaz coding via <code>gemini-4-neon</code> and <code>gemini-helium</code>.
+        </div>
+      </header>
+
+      <!-- Executive Summary -->
+      <section aria-labelledby="h-summary">
+        <p>
+          In late December 2026, a veteran software engineer posted a candid essay to Hacker News titled <em>&ldquo;I'm Exhausted.&rdquo;</em><sup class="fn-ref"><a href="#fn-0" data-fn="0">0</a></sup> He wrote of hollow fatigue, severed peer collaboration, compulsive app ideation, and artificial intelligence creeping into domestic life. Within eight hours, 553 practitioners answered with 708 active comments spanning 60,038 words. When we analyze that entire conversation through formal Grounded Theory, a familiar binary collapses: AI-era burnout is neither technological destiny nor personal weakness.
+        </p>
+        <p>
+          Instead, those 708 voices reveal an ongoing struggle we call <strong>Renegotiating Human Agency Under Frictionless Acceleration</strong>.
+        </p>
+
+        <div class="core-thesis">
+          <p class="core-thesis-label">Core Category</p>
+          <p class="core-thesis-title">Renegotiating Human Agency Under Frictionless Acceleration</p>
+          <p>
+            AI collapses cognitive, temporal, and creative friction across software work and daily life. That sudden loss of friction drains engineers whenever it strips away slow mental-model building, traps workers in reluctant output supervision under ratcheted corporate quotas, or fuels compulsive after-hours vibecoding without stopping cues. Yet the exact same speed yields calm equilibrium or exhilaration whenever practitioners reclaim agency: when they shift their reward from manual code craft to shipped outcomes, delegate only boilerplate cruft, or defend AI-free and physically embodied boundaries. Exhaustion, then, tracks less with AI itself than with who governs pace, meaning, and stopping rules once execution becomes effortless.
+          </p>
+        </div>
+
+        <div class="kpi-strip" aria-label="Headline Empirical Statistics">
+          <div>
+            <div class="kpi-val">35 / 38</div>
+            <div class="kpi-lbl">Codes Localized (<em>z</em> &ge; 5.0)</div>
+            <div class="kpi-sub">Median <em>z</em> = 19.82 across 1,536D vectors (<em>p</em> &lt; 10<sup>&minus;6</sup>)</div>
+          </div>
+          <div>
+            <div class="kpi-val"><em>n</em> = 360</div>
+            <div class="kpi-lbl">100% Code Saturation</div>
+            <div class="kpi-sub">90% reached by comment 150 (21% of thread)</div>
+          </div>
+          <div>
+            <div class="kpi-val accent">+0.82</div>
+            <div class="kpi-lbl">Agency &harr; Thriving PMI</div>
+            <div class="kpi-sub"><em>n</em> = 60 vs. &minus;2.12 exclusion with Precarity</div>
+          </div>
+          <div>
+            <div class="kpi-val">17.2%</div>
+            <div class="kpi-lbl">Disconfirming Cases</div>
+            <div class="kpi-sub">122 negative cases bounding every claim</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-caption">
+            <span><strong>Table 1.</strong> Summary of empirical validation and case-type balance across <em>N</em> = 708 active comments.</span>
+          </div>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>Analytical Dimension</th>
+                <th>Empirical Result</th>
+                <th>Theoretical Significance</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Inductive Open Codebook</strong></td>
+                <td>38 gerundial codes (mean 1.97 / comment; 61.4% multi-coded)</td>
+                <td>Separates fine-grained mechanisms, moderating conditions, and negative cases</td>
+              </tr>
+              <tr>
+                <td><strong>Embedding Cohesion</strong></td>
+                <td>35 of 38 codes at <em>z</em> &ge; 5.0 (<em>p</em> &lt; 10<sup>&minus;6</sup>); median <em>z</em> = 19.82</td>
+                <td>Confirms qualitative codes occupy sharp regions in 1,536D <code>gemini-embedding-2</code> space</td>
+              </tr>
+              <tr>
+                <td><strong>Theoretical Saturation</strong></td>
+                <td>90% by <em>n</em> = 150 (21% of thread); 100% by <em>n</em> = 360 (51%)</td>
+                <td>Remaining 348 comments tested boundaries and produced only rare micro-emergents (max <em>n</em> = 3)</td>
+              </tr>
+              <tr>
+                <td><strong>Case-Type Distribution</strong></td>
+                <td>238 Confirming (33.6%), 270 Nuancing (38.1%), 122 Disconfirming (17.2%), 78 Meta (11.0%)</td>
+                <td>Substantial disconfirming evidence prevents monolithic burnout bias and bounds every claim</td>
+              </tr>
+              <tr>
+                <td><strong>Axial Polarization</strong></td>
+                <td><code>AX4</code> &harr; <code>AX7</code>: <em>n</em> = 60, PMI = +0.82; <code>AX6</code> &harr; <code>AX7</code>: <em>n</em> = 7, PMI = &minus;2.12</td>
+                <td>Separates two divergent trajectories mediated by personal agency and reward orientation</td>
+              </tr>
+              <tr>
+                <td><strong>Quarantined Platform Noise</strong></td>
+                <td><code>AXM</code> (Meta &amp; Banter): <em>n</em> = 83, <em>z</em> = 40.47, negative PMI (&minus;1.82 to &minus;4.01)</td>
+                <td>Independently validates isolating HN platform banter from substantive theory</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 1: Method -->
+      <section id="method">
+        <span class="sec-index">01 · Method</span>
+        <h2>Computationally-Assisted Grounded Theory</h2>
+        <p>
+          Grounded Theory builds substantive explanation directly from participant accounts through open coding, constant comparison, negative-case scrutiny, axial coding, and selective integration (Glaser &amp; Strauss, 1967; Strauss &amp; Corbin, 1998; Charmaz, 2014). Applied manually to 708 threaded comments and 60,038 words, however, close reading risks missing minority perspectives and over-weighting memorable posts. Unsupervised topic clustering solves scale, yet it commits the opposite error: algorithms group comments by shared vocabulary even when speakers hold opposite stances.
+        </p>
+        <p>
+          To retain the strengths of both approaches, we paired dense <code>gemini-embedding-2</code> representations with formal qualitative coding in a four-phase <strong>Computationally-Assisted Grounded Theory (CAGT)</strong> design (Diagram 1). Embeddings guided comprehensive sampling during discovery and supplied statistical audits during validation; qualitative coding resolved stance, causal role, and theoretical integration.
+        </p>
+
+        <!-- INLINE SVG DIAGRAM 1 + EXPLORATION WIDGET -->
+        <figure class="svg-widget" id="diagram-pipeline">
+          <div class="widget-header">
+            <div>
+              <div class="widget-title">Diagram 1. Four-Phase Computationally-Assisted Grounded Theory Pipeline</div>
+              <div class="widget-subtitle">Click any stage in the schematic to inspect exact parameters, counts, and audit criteria.</div>
+            </div>
+            <div class="explore-controls" id="pipeline-controls">
+              <button type="button" class="explore-btn active" data-stage="P0">Corpus</button>
+              <button type="button" class="explore-btn" data-stage="E1">Embeddings</button>
+              <button type="button" class="explore-btn" data-stage="P1A">Discovery</button>
+              <button type="button" class="explore-btn" data-stage="P1B">Open Coding</button>
+              <button type="button" class="explore-btn" data-stage="P2">Validation</button>
+              <button type="button" class="explore-btn" data-stage="P3">Axial</button>
+              <button type="button" class="explore-btn" data-stage="P4">Theory</button>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 980 232" role="img" aria-label="Four-phase Computationally-Assisted Grounded Theory pipeline diagram">
+              <defs>
+                <marker id="arr-blk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#111111" />
+                </marker>
+                <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#b91c1c" />
+                </marker>
+              </defs>
+
+              <!-- Top horizontal connecting arrows -->
+              <g class="svg-edge" data-from="P0" data-to="P1A">
+                <path d="M 146 66 L 176 66" stroke="#111111" stroke-width="1.2" fill="none" marker-end="url(#arr-blk)" />
+              </g>
+              <g class="svg-edge" data-from="P1A" data-to="P1B">
+                <path d="M 314 66 L 344 66" stroke="#111111" stroke-width="1.2" fill="none" marker-end="url(#arr-blk)" />
+              </g>
+              <g class="svg-edge" data-from="P1B" data-to="P2">
+                <path d="M 488 66 L 518 66" stroke="#111111" stroke-width="1.2" fill="none" marker-end="url(#arr-blk)" />
+              </g>
+              <g class="svg-edge" data-from="P2" data-to="P3">
+                <path d="M 656 66 L 686 66" stroke="#111111" stroke-width="1.2" fill="none" marker-end="url(#arr-blk)" />
+              </g>
+              <g class="svg-edge" data-from="P3" data-to="P4">
+                <path d="M 814 66 L 844 66" stroke="#111111" stroke-width="1.2" fill="none" marker-end="url(#arr-blk)" />
+              </g>
+
+              <!-- Embedding layer connectors -->
+              <g class="svg-edge" data-from="P0" data-to="E1">
+                <path d="M 80 110 L 80 182 L 174 182" stroke="#666666" stroke-width="1.15" stroke-dasharray="3 3" fill="none" marker-end="url(#arr-blk)" />
+              </g>
+              <g class="svg-edge" data-from="E1" data-to="P1A">
+                <path d="M 245 148 L 245 112" stroke="#111111" stroke-width="1.2" fill="none" marker-end="url(#arr-blk)" />
+                <text x="253" y="133" font-family="Inter, sans-serif" font-size="10" fill="#666666">Discovery</text>
+              </g>
+              <g class="svg-edge" data-from="E1" data-to="P2">
+                <path d="M 587 148 L 587 112" stroke="#111111" stroke-width="1.2" fill="none" marker-end="url(#arr-blk)" />
+                <text x="595" y="133" font-family="Inter, sans-serif" font-size="10" fill="#666666">Validation</text>
+              </g>
+
+              <!-- Phase Nodes -->
+              <g class="svg-node is-active" data-stage="P0" transform="translate(14, 22)">
+                <rect class="node-frame" width="132" height="88" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#666666">PHASE 0</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">Corpus</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">708 active nodes</text>
+                <text x="12" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">553 authors</text>
+              </g>
+
+              <g class="svg-node" data-stage="P1A" transform="translate(178, 22)">
+                <rect class="node-frame" width="136" height="88" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#666666">PHASE 1A</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">Micro-Clusters</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">k = 24 spherical</text>
+                <text x="12" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">+ 20 outliers</text>
+              </g>
+
+              <g class="svg-node" data-stage="P1B" transform="translate(346, 22)">
+                <rect class="node-frame" width="142" height="88" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#666666">PHASE 1B</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">Open Coding</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">38 gerundial codes</text>
+                <text x="12" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">97.9% in-vivo quotes</text>
+              </g>
+
+              <g class="svg-node" data-stage="P2" transform="translate(520, 22)">
+                <rect class="node-frame" width="136" height="88" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#666666">PHASE 2</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">Validation</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">35/38 at z &ge; 5.0</text>
+                <text x="12" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">Sat. 100% at n=360</text>
+              </g>
+
+              <g class="svg-node" data-stage="P3" transform="translate(688, 22)">
+                <rect class="node-frame" width="126" height="88" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#666666">PHASE 3</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">Axial Coding</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">7 paradigm groups</text>
+                <text x="12" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">+ 1 meta quarantine</text>
+              </g>
+
+              <g class="svg-node" data-stage="P4" transform="translate(846, 22)">
+                <rect class="node-frame" width="120" height="88" rx="2" />
+                <rect x="0" y="0" width="120" height="3" fill="#b91c1c" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#b91c1c">PHASE 4</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">Core Theory</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">6 propositions</text>
+                <text x="12" y="76" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">44 verbatim cites</text>
+              </g>
+
+              <!-- Computational Embedding Layer -->
+              <g class="svg-node" data-stage="E1" transform="translate(178, 150)">
+                <rect class="node-frame" width="478" height="66" rx="2" stroke-dasharray="4 2" />
+                <text x="14" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="#666666">COMPUTATIONAL EMBEDDING LAYER</text>
+                <text x="14" y="41" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">gemini-embedding-2 (1,536D · Mean-Centered Unit Hypersphere)</text>
+                <text x="14" y="57" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">Removes single-thread cone anisotropy (raw median cos 0.753 &rarr; centered &minus;0.011)</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="widget-inspector" id="pipeline-inspector"></div>
+        </figure>
+
+        <h3>Corpus Preparation and Embedding Geometry</h3>
+        <p>
+          We retrieved all 759 comment nodes under HN <code>#51083345</code> through the official Hacker News Firebase API, excluding 9 deleted and 42 dead nodes to retain every active contribution (<em>N</em> = 708, posted between <code>07:59</code> and <code>16:16 UTC</code> on December 28, 2026; median 62 words, mean 84.8, 90th percentile 191, maximum 488). Because terse threaded replies lose meaning in isolation, we prefixed the 81 replies shorter than 120 characters with a concise <code>[Replying to: ...]</code> parent excerpt while leaving longer comments unprefixed so new sub-topics could diverge freely. Each comment was then embedded with <code>gemini-embedding-2</code> (<code>output_dimensionality=1536</code>, clustering prompt <code>task: clustering | query: &lt;text&gt;</code>).
+        </p>
+        <p>
+          All 708 comments respond to a single essay, so their raw vectors cluster inside a narrow cone (median pairwise cosine <code>0.753</code>). Subtracting the corpus mean vector and re-normalizing to unit length removes that shared thread direction and restores angular contrast (centered median cosine <code>&minus;0.011</code>, range <code>[&minus;0.426, +0.879]</code>). All subsequent clustering, UMAP projection, and cohesion audits operate on this centered hypersphere.
+        </p>
+      </section>
+
+      <!-- Section 2: Open Coding -->
+      <section id="open-coding">
+        <span class="sec-index">02 · Phase 1</span>
+        <h2>Embedding-Assisted Open Coding</h2>
+
+        <h3>Inducing a Granular Codebook From Micro-Clusters and Outliers</h3>
+        <p>
+          Coarse clustering hides small, theoretically vital pockets inside broad averages. To widen inductive discovery, we first partitioned the centered embeddings into <strong><em>k</em> = 24 spherical K-Means micro-clusters</strong> (sizes 12 to 54, centered cosine silhouette <code>0.0603</code>) and extracted the <strong>20 global semantic outliers</strong> lying farthest from their assigned micro-centroid. Presenting core and edge exemplars from all 24 micro-clusters alongside those 20 outliers to <code>gemini-4-neon</code> produced <strong>38 gerundial open codes</strong>, each specified with operational definitions, inclusion and exclusion rules, and verbatim <em>in-vivo</em> anchors.
+        </p>
+        <p>
+          That fine resolution protected the codebook against three familiar distortions. First, it preserved small but consequential experiences: parenting dread (<code>dreading-futures-for-children-and-parenting</code>, <em>n</em> = 7), disclosures of acute mental distress (<code>surfacing-acute-despair-and-mental-health-crisis</code>, <em>n</em> = 11), workplace Luddite stigma (<code>faking-enthusiasm-under-luddite-stigma</code>, <em>n</em> = 5), and US-versus-Europe work-culture contrasts (<code>contrasting-us-hustle-with-european-norms</code>, <em>n</em> = 6). Second, it gave disconfirming voices their own explicit codes: outcome-oriented thriving (<em>n</em> = 50), calm pragmatic tool use (<em>n</em> = 42), refusal of the author's collective <code>&ldquo;we&rdquo;</code> (<em>n</em> = 32), and pushback against laptop-class doomerism (<em>n</em> = 22). Third, it separated Hacker News platform habits (bot policing, <code>&ldquo;-maxxing&rdquo;</code> slang debates, and tangential banter) from the substantive psychology of work.
+        </p>
+
+        <h3>Systematic Coding and Constant Comparison</h3>
+        <p>
+          With the 38-code schema established, <code>gemini-helium</code> open-coded all 708 comments under strict structured output constraints, assigning one to five codes per comment (mean 1.97; 61.4% multi-coded; zero invalid labels). The pipeline also extracted a short verbatim <em>in-vivo</em> phrase from each comment, with <strong>693 of 708 phrases (97.9%)</strong> verified programmatically against the source text, and classified every comment by theoretical stance toward exhaustion: <strong>238 confirming</strong> (33.6%), <strong>270 nuancing</strong> (38.1%), <strong>122 disconfirming</strong> (17.2%), and <strong>78 meta or tangential</strong> (11.0%).
+        </p>
+        <p>
+          To honor constant comparison, coders could also mint an <code>emergent_code</code> whenever a comment voiced a recurring idea absent from the codebook. Across all 708 comments, the most common emergent code appeared just three times (<code>human-accountability-imperative</code>, <em>n</em> = 3), followed by a handful of two-comment nuances (<code>loss-of-agency-under-ai-coercion</code>, <code>trading-quality-for-throughput</code>, <code>token-cost-and-quota-frustration</code>). That thin emergent tail confirms that the 24-cluster discovery pass captured the thread's conceptual breadth without leaving major blind spots.
+        </p>
+      </section>
+
+      <!-- Section 3: Validation -->
+      <section id="validation">
+        <span class="sec-index">03 · Phase 2</span>
+        <h2>Embedding Validation and Theoretical Saturation</h2>
+        <p>
+          Qualitative codes gain rigor when an independent mathematical representation tests their coherence. We audited all 38 open codes against the 1,536D <code>gemini-embedding-2</code> space using four diagnostics:
+        </p>
+        <ol class="method-list">
+          <li><strong>Permutation Cohesion Tests:</strong> For each code <em>c</em> of size <em>n</em><sub><em>c</em></sub>, we compared mean pairwise centered cosine similarity among its tagged comments against 500 random equal-sized draws from the corpus, yielding an empirical localization <em>z</em>-score.</li>
+          <li><strong>Hierarchical Centroid Clustering:</strong> We averaged and re-normalized the vectors of each code into a 1,536D code centroid, then clustered all 38 centroids with Ward linkage to see how embedding geometry groups qualitative codes.</li>
+          <li><strong>Chronological Saturation Tracking:</strong> Ordering all 708 comments by HN submission time, we tracked cumulative unique codes and cumulative inter-code co-occurrence pairs.</li>
+          <li><strong>Co-Occurrence Lift and PMI:</strong> For every pair of codes sharing at least five comments, we computed lift over chance, Lift = <em>P</em>(<em>A</em>,<em>B</em>) / [<em>P</em>(<em>A</em>)<em>P</em>(<em>B</em>)], and Pointwise Mutual Information, PMI = log<sub>2</sub> Lift.</li>
+        </ol>
+
+        <figure class="data-fig">
+          <img src="./figures/fig2_embedding_validation_cohesion_dendrogram.webp" alt="Figure 2. Embedding-Assisted Code Validation: Semantic Localization and Centroid Hierarchy" loading="lazy" />
+          <figcaption>
+            <strong>Figure 2. Embedding-Assisted Code Validation.</strong> Left: Top 26 of 38 open codes ranked by 500-draw permutation cohesion <em>z</em>-score in 1,536D <code>gemini-embedding-2</code> space (35 of 38 exceed <em>z</em> &ge; 5.0; median <em>z</em> = 19.82). Right: Ward hierarchical dendrogram of all 38 unit-normalized code centroids, colored by Strauss &amp; Corbin Axial Category. <span class="zoom-hint">Click image to enlarge.</span>
+          </figcaption>
+        </figure>
+
+        <h3>What the Validation Reveals</h3>
+        <p>
+          Every open code passed semantic localization (Figure 2A). Thirty-five of the 38 codes exceed <em>z</em> &ge; 5.0 (<em>p</em> &lt; 10<sup>&minus;6</sup>), all 38 exceed <em>z</em> &gt; 2.6, and the corpus median reaches <strong><em>z</em> = 19.82</strong>. The sharpest conceptual anchors in embedding space are <code>losing-craft-and-mental-model-joy</code> (<em>z</em> = 50.13, <em>n</em> = 81), <code>enforcing-digital-boundaries-and-ai-free-hobbies</code> (<em>z</em> = 44.31, <em>n</em> = 86), <code>confronting-shovelware-glut-and-saturation</code> (<em>z</em> = 43.69, <em>n</em> = 72), <code>thriving-through-outcome-oriented-ai-leverage</code> (<em>z</em> = 36.30, <em>n</em> = 50), and <code>attributing-exhaustion-to-internal-agency</code> (<em>z</em> = 35.06, <em>n</em> = 70).
+        </p>
+        <p>
+          Chronological tracking likewise confirms rapid <strong>theoretical saturation</strong> (Figure 3A). Ninety percent of the codebook (35 of 38 codes) emerged within the first <strong>150 comments</strong> (21% of the thread), and complete 38-code saturation arrived by comment <strong>360</strong> (51%). While new codes flattened completely across the remaining 348 comments, unique co-occurrence pairs kept rising steadily, showing that the second half of the discussion deepened relational structure and boundary cases rather than inventing new categories.
+        </p>
+        <p>
+          The Ward centroid dendrogram (Figure 2B) reveals an important pattern in how Hacker News commenters argue: opponents share vocabulary even when they hold opposite positions. The dendrogram confirms the personal-resilience triad (<code>Digital boundaries</code>, <code>Physical embodiment</code>, <code>Identity decoupling</code>), the workplace craft-alienation nexus (<code>Losing craft joy</code>, <code>Reluctant AI supervisor</code>, <code>Facing mgmt expectations</code>, <code>Enduring backlogs</code>), and the quarantined meta-discourse pocket (<code>Tangential banter</code>, <code>Policing HN norms</code>, <code>'-maxxing' slang</code>). Yet it also places adversaries side by side: <code>Recoiling from intimate AI</code> (<code>AX2</code>) merges beside <code>Rejecting universal 'we'</code> (<code>AX7</code>); <code>Contesting speed analogies</code> (<code>AX1</code>) pairs with <code>Historicizing &amp; naturalness</code> (<code>AX4</code>); <code>Contesting WFH loneliness</code> (<code>AX4</code>) pairs with <code>Social atomization</code> (<code>AX6</code>); and <code>Domestic AI utility (recipes)</code> (<code>AX3</code>) lands beside HN banter because both rely on brief exchanges. Axial coding separates those opposing stances and causal roles within each topical cluster.
+        </p>
+
+        <figure class="data-fig">
+          <img src="./figures/fig3_saturation_and_axial_prevalence.webp" alt="Figure 3. Theoretical Saturation and Distribution of Confirming versus Disconfirming Cases" loading="lazy" />
+          <figcaption>
+            <strong>Figure 3. Theoretical Saturation and Case-Type Balance.</strong> Left: Chronological discovery curve ordered by HN submission timestamp, reaching 90% code saturation at <em>n</em> = 150 and 100% at <em>n</em> = 360 while co-occurrence pairs continue enriching relational density. Right: Multi-label reach across all 8 Axial Categories stacked by Confirming, Nuancing, Disconfirming, and Meta case classifications. <span class="zoom-hint">Click image to enlarge.</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Section 4: Axial Coding -->
+      <section id="axial-coding">
+        <span class="sec-index">04 · Phase 3</span>
+        <h2>Formal Axial Coding</h2>
+        <p>
+          Following Strauss &amp; Corbin's Coding Paradigm, we partitioned all 38 open codes without omission or overlap into <strong>8 Axial Categories</strong>: seven substantive categories linking causes, phenomena, contexts, intervening moderators, coping strategies, consequences, and negative cases, alongside one quarantined meta-discourse category (<code>AXM</code>). Every Axial Category shows strong independent semantic localization in 1,536D embedding space (<em>z</em> = 16.68 to 40.47).
+        </p>
+
+        <!-- INLINE SVG DIAGRAM 2 + INTERACTIVE AXIAL EXPLORER -->
+        <figure class="svg-widget" id="diagram-paradigm">
+          <div class="widget-header">
+            <div>
+              <div class="widget-title">Diagram 2. Strauss &amp; Corbin Axial Coding Paradigm</div>
+              <div class="widget-subtitle">Click any category to isolate its signed PMI pathways, dimensional spectra, case balance, and exemplar quote.</div>
+            </div>
+            <div class="explore-controls" id="paradigm-controls">
+              <button type="button" class="explore-btn active" data-pfilter="all">All Links</button>
+              <button type="button" class="explore-btn" data-pfilter="spiral">Exhaustion Spiral</button>
+              <button type="button" class="explore-btn" data-pfilter="agency">Agency Circuit</button>
+              <button type="button" class="explore-btn" data-pfilter="exclusion">Exclusions (PMI &lt; 0)</button>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 980 486" role="img" aria-label="Strauss and Corbin Axial Coding Paradigm interactive diagram">
+              <defs>
+                <marker id="p-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#111111" />
+                </marker>
+                <marker id="p-arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#777777" />
+                </marker>
+                <marker id="p-arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#b91c1c" />
+                </marker>
+              </defs>
+
+              <!-- Axial PMI Edges -->
+              <!-- AX1 -> AX6 (high arch over top) -->
+              <g class="svg-edge" data-edge="AX1-AX6" data-group="spiral">
+                <path d="M 136 42 C 260 4, 710 4, 838 72" stroke="#111111" stroke-width="1.35" fill="none" marker-end="url(#p-arr)" />
+                <rect x="444" y="5" width="96" height="17" fill="#ffffff" />
+                <text x="492" y="17" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#111111">n=30 · PMI +0.54</text>
+              </g>
+
+              <!-- AX1 -> AX2 -->
+              <g class="svg-edge" data-edge="AX1-AX2" data-group="spiral">
+                <path d="M 252 84 C 304 84, 326 106, 374 106" stroke="#111111" stroke-width="1.4" fill="none" marker-end="url(#p-arr)" />
+                <rect x="268" y="69" width="92" height="16" fill="#ffffff" />
+                <text x="314" y="80" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#111111">n=34 · +0.51</text>
+              </g>
+
+              <!-- AX3 -> AX2 (contextual dashed) -->
+              <g class="svg-edge" data-edge="AX3-AX2" data-group="spiral">
+                <path d="M 252 214 C 310 214, 326 148, 374 148" stroke="#777777" stroke-width="1.15" stroke-dasharray="4 3" fill="none" marker-end="url(#p-arr-muted)" />
+                <rect x="266" y="177" width="84" height="15" fill="#ffffff" />
+                <text x="308" y="188" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#666666">context · n=33</text>
+              </g>
+
+              <!-- AX2 -> AX6 -->
+              <g class="svg-edge" data-edge="AX2-AX6" data-group="spiral">
+                <path d="M 604 124 L 724 124" stroke="#111111" stroke-width="1.4" fill="none" marker-end="url(#p-arr)" />
+                <rect x="618" y="106" width="92" height="15" fill="#ffffff" />
+                <text x="664" y="117" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#111111">n=47 · +0.22</text>
+              </g>
+
+              <!-- AX2 -> AX5 -->
+              <g class="svg-edge" data-edge="AX2-AX5" data-group="agency">
+                <path d="M 490 178 L 490 258" stroke="#666666" stroke-width="1.15" stroke-dasharray="3 2" fill="none" marker-end="url(#p-arr-muted)" />
+                <rect x="448" y="209" width="84" height="15" fill="#ffffff" />
+                <text x="490" y="220" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#666666">coping · n=40</text>
+              </g>
+
+              <!-- AX4 -> AX5 -->
+              <g class="svg-edge" data-edge="AX4-AX5" data-group="agency">
+                <path d="M 252 332 C 304 332, 326 306, 374 306" stroke="#111111" stroke-width="1.4" fill="none" marker-end="url(#p-arr)" />
+                <rect x="266" y="301" width="92" height="15" fill="#ffffff" />
+                <text x="312" y="312" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#111111">n=53 · +0.28</text>
+              </g>
+
+              <!-- AX5 -> AX7 -->
+              <g class="svg-edge" data-edge="AX5-AX7" data-group="agency">
+                <path d="M 604 310 L 724 310" stroke="#111111" stroke-width="1.35" fill="none" marker-end="url(#p-arr)" />
+                <rect x="618" y="292" width="92" height="15" fill="#ffffff" />
+                <text x="664" y="303" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" fill="#111111">n=37 · +0.13</text>
+              </g>
+
+              <!-- AX4 -> AX7 (STRONGEST BRIDGE IN STUDY - subtle accent highlight!) -->
+              <g class="svg-edge" data-edge="AX4-AX7" data-group="agency">
+                <path d="M 252 376 C 410 412, 620 412, 760 364" stroke="#b91c1c" stroke-width="1.8" fill="none" marker-end="url(#p-arr-red)" />
+                <rect x="424" y="389" width="154" height="17" fill="#ffffff" />
+                <text x="501" y="401" text-anchor="middle" font-family="Inter, sans-serif" font-size="10.5" font-weight="700" fill="#b91c1c">Strongest · n=60 · PMI +0.82</text>
+              </g>
+
+              <!-- AX6 <-> AX7 (Mutual exclusion) -->
+              <g class="svg-edge" data-edge="AX6-AX7" data-group="exclusion">
+                <path d="M 842 178 L 842 258" stroke="#999999" stroke-width="1.2" stroke-dasharray="3 4" fill="none" />
+                <rect x="774" y="209" width="136" height="16" fill="#ffffff" />
+                <text x="842" y="220" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" fill="#666666">exclusion · n=7 (PMI &minus;2.12)</text>
+              </g>
+
+              <!-- Quarantine divider -->
+              <line x1="20" y1="422" x2="960" y2="422" stroke="#d4d4d4" stroke-width="1" stroke-dasharray="2 4" />
+
+              <!-- AXIAL NODES -->
+              <g class="svg-node" data-ax="AX1" transform="translate(22, 42)">
+                <rect class="node-frame" width="230" height="86" rx="2" />
+                <text x="12" y="21" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">AX1 · CAUSAL CONDITIONS</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Velocity &amp; Corporate Ratchets</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">n = 93 (13.1%) · 3 open codes</text>
+                <text x="12" y="75" font-family="Inter, sans-serif" font-size="10.5" fill="#777777">Embedding cohesion z = 27.39</text>
+              </g>
+
+              <g class="svg-node" data-ax="AX3" transform="translate(22, 174)">
+                <rect class="node-frame" width="230" height="86" rx="2" />
+                <text x="12" y="21" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">AX3 · CONTEXTUAL BACKDROP</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Saturation, Slop &amp; System</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">n = 211 (29.8%) · 6 open codes</text>
+                <text x="12" y="75" font-family="Inter, sans-serif" font-size="10.5" fill="#777777">Embedding cohesion z = 16.68</text>
+              </g>
+
+              <g class="svg-node" data-ax="AX4" transform="translate(22, 304)">
+                <rect class="node-frame" width="230" height="86" rx="2" />
+                <text x="12" y="21" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">AX4 · INTERVENING CONDITIONS</text>
+                <text x="12" y="42" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Agency Framing &amp; Tenure</text>
+                <text x="12" y="61" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">n = 176 (24.9%) · 5 open codes</text>
+                <text x="12" y="75" font-family="Inter, sans-serif" font-size="10.5" fill="#777777">Embedding cohesion z = 21.63</text>
+              </g>
+
+              <g class="svg-node is-active" data-ax="AX2" transform="translate(376, 74)">
+                <rect class="node-frame" width="228" height="102" rx="2" />
+                <rect x="0" y="0" width="3.5" height="102" fill="#b91c1c" />
+                <text x="14" y="23" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#b91c1c">AX2 · CENTRAL PHENOMENON</text>
+                <text x="14" y="45" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#111111">Hollow Exhaustion &amp;</text>
+                <text x="14" y="63" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#111111">Craft / Role Alienation</text>
+                <text x="14" y="81" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">n = 182 (25.7%) · 7 open codes</text>
+                <text x="14" y="95" font-family="Inter, sans-serif" font-size="10.5" fill="#777777">Embedding cohesion z = 36.93</text>
+              </g>
+
+              <g class="svg-node" data-ax="AX5" transform="translate(376, 260)">
+                <rect class="node-frame" width="228" height="96" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">AX5 · COPING STRATEGIES</text>
+                <text x="12" y="44" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Boundaries, Embodiment</text>
+                <text x="12" y="61" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">&amp; Value Realignment</text>
+                <text x="12" y="79" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">n = 175 (24.7%) · z = 34.24</text>
+              </g>
+
+              <g class="svg-node" data-ax="AX6" transform="translate(726, 74)">
+                <rect class="node-frame" width="232" height="102" rx="2" />
+                <text x="12" y="23" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">AX6 · CONSEQUENCES</text>
+                <text x="12" y="45" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Epistemic Erosion, Isolation</text>
+                <text x="12" y="63" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">&amp; Existential Precarity</text>
+                <text x="12" y="81" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">n = 157 (22.2%) · 5 open codes</text>
+                <text x="12" y="95" font-family="Inter, sans-serif" font-size="10.5" fill="#777777">Embedding cohesion z = 19.83</text>
+              </g>
+
+              <g class="svg-node" data-ax="AX7" transform="translate(726, 260)">
+                <rect class="node-frame" width="232" height="102" rx="2" />
+                <text x="12" y="23" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">AX7 · NEGATIVE CASES</text>
+                <text x="12" y="45" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Outcome-Oriented Thriving</text>
+                <text x="12" y="63" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">&amp; Pragmatic Refusal</text>
+                <text x="12" y="81" font-family="Inter, sans-serif" font-size="10.5" fill="#555555">n = 137 (19.4%) · 4 open codes</text>
+                <text x="12" y="95" font-family="Inter, sans-serif" font-size="10.5" fill="#777777">Embedding cohesion z = 23.90</text>
+              </g>
+
+              <g class="svg-node" data-ax="AXM" transform="translate(160, 434)">
+                <rect class="node-frame" width="660" height="42" rx="2" stroke-dasharray="3 3" />
+                <text x="14" y="18" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#777777">AXM · QUARANTINED META-DISCOURSE</text>
+                <text x="14" y="34" font-family="Inter, sans-serif" font-size="11" fill="#555555">Platform Norms, Meme Culture &amp; Banter · n = 83 (11.7%) · z = 40.47 · PMI &minus;1.82 to &minus;4.01</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="widget-inspector" id="paradigm-inspector"></div>
+        </figure>
+
+        <figure class="data-fig">
+          <img src="./figures/fig1_embedding_umap_axial.webp" alt="Figure 1. Semantic Landscape of 708 HN Comments by Grounded Theory Axial Category and Case Type" loading="lazy" />
+          <figcaption>
+            <strong>Figure 1. Semantic Landscape of All 708 Comments.</strong> Two-dimensional cosine UMAP projection of mean-centered 1,536D <code>gemini-embedding-2</code> vectors colored by primary Axial Category. Marker shapes distinguish Confirming (circles), Nuancing (squares), Disconfirming (triangles), and Meta (crosses) cases. <span class="zoom-hint">Click image to enlarge.</span>
+          </figcaption>
+        </figure>
+
+        <h3>Axial Category Architecture and Dimensional Spectra</h3>
+        <div class="table-wrap">
+          <div class="table-caption">
+            <span><strong>Table 2.</strong> Complete partition of all 38 open codes into 8 Axial Categories. Click any open code to read its operational definition below the table.</span>
+            <div class="explore-controls" id="table-filter">
+              <button type="button" class="explore-btn active" data-tfilter="all">All (8)</button>
+              <button type="button" class="explore-btn" data-tfilter="substantive">Substantive (7)</button>
+              <button type="button" class="explore-btn" data-tfilter="meta">Quarantined (1)</button>
+            </div>
+          </div>
+          <table class="booktabs" id="axial-table">
+            <thead>
+              <tr>
+                <th style="width: 14%;">Axial ID</th>
+                <th style="width: 21%;">Category Title</th>
+                <th class="num" style="width: 10%;">Reach</th>
+                <th class="num" style="width: 8%;"><em>z</em></th>
+                <th style="width: 27%;">Member Open Codes (click to define)</th>
+                <th style="width: 20%;">Core Dimensional Spectra</th>
+              </tr>
+            </thead>
+            <tbody id="axial-tbody"></tbody>
+          </table>
+          <div id="code-def-readout">Select any underlined open code in Table 2 to inspect its formal Grounded Theory definition and validation metrics.</div>
+        </div>
+
+        <figure class="data-fig">
+          <img src="./figures/fig4_axial_cooccurrence_and_pmi.webp" alt="Figure 4. Structural Co-Occurrence Architecture: Polarized Pathways in Grounded Theory" loading="lazy" />
+          <figcaption>
+            <strong>Figure 4. Structural Co-Occurrence Architecture.</strong> Left: 8 &times; 8 Axial co-occurrence matrix shaded by signed Pointwise Mutual Information (PMI, bits). Right: Top 14 open-code structural bridges ranked by lift over chance (<em>n</em> &ge; 10), contrasting acceleration/alienation links against agency/boundary links. <span class="zoom-hint">Click image to enlarge.</span>
+          </figcaption>
+        </figure>
+
+        <p>
+          The signed PMI heatmap (Figure 4A) reveals a sharp structural split across the corpus. On one side sits <strong>the hollow-acceleration spiral</strong>: corporate velocity (<code>AX1</code>) pairs strongly with craft loss and alienation (<code>AX2</code>, <em>n</em> = 34, PMI = +0.51) as well as epistemic and economic precarity (<code>AX6</code>, <em>n</em> = 30, PMI = +0.54), while alienation feeds precarity (<em>n</em> = 47, PMI = +0.22). On the opposite side sits <strong>the agency-reclamation circuit</strong>: intervening agency and cognitive reframing (<code>AX4</code>) bridge powerfully to thriving and pragmatic refusal (<code>AX7</code>, <em>n</em> = 60, PMI = +0.82, the highest positive axial link in the corpus) and to boundary-setting strategies (<code>AX5</code>, <em>n</em> = 53, PMI = +0.28), which in turn reinforce equilibrium (<code>AX5</code> &harr; <code>AX7</code>, <em>n</em> = 37, PMI = +0.13).
+        </p>
+        <p>
+          Between those two regimes lies near-total mutual exclusion. Precarity (<code>AX6</code>) and thriving (<code>AX7</code>) co-occur in only seven comments (PMI = &minus;2.12); corporate throughput pressure (<code>AX1</code>) and thriving (<code>AX7</code>) share just six (PMI = &minus;1.58). Meanwhile, quarantined meta-discourse (<code>AXM</code>) shows deep negative PMI against every substantive category (&minus;1.82 to &minus;4.01), confirming its clean separation from the core theory.
+        </p>
+      </section>
+
+      <!-- Section 5: Substantive Theory -->
+      <section id="theory">
+        <span class="sec-index">05 · Phase 4</span>
+        <h2>Selective Coding and Substantive Theory</h2>
+
+        <h3>The Theoretical Storyline</h3>
+        <p>
+          Across 553 respondents, the central drama is not whether AI can write code, but <strong>how human agency survives once execution loses its friction</strong> (Diagram 3). Friction once served quiet protective functions: slow implementation let engineers build durable mental models, gave teams reasons to struggle through hard bugs together, and inserted natural pauses between tasks. When AI removes that friction inside organizations obsessed with throughput, managers raise quotas, backlogs expand to swallow every time saving, and craft-oriented developers find themselves policing machine output instead of solving problems. Even off the clock, effortless prototyping removes stopping cues and pulls builders into compulsive after-hours vibecoding.
+        </p>
+        <p>
+          Yet this spiral is not inevitable. Intervening conditions (whether a worker asserts internal agency, where they stand in their career, and whether they prize code craft or shipped outcomes) pivot practitioners onto an alternate track. Developers who delegate only boilerplate cruft, enforce AI-free sanctuaries, ground themselves in physical activity, or measure fulfillment by product outcomes convert the very same tools into calm equilibrium or creative leverage.
+        </p>
+
+        <!-- INLINE SVG DIAGRAM 3 + INTERACTIVE PROPOSITION TRACER -->
+        <figure class="svg-widget" id="diagram-theory">
+          <div class="widget-header">
+            <div>
+              <div class="widget-title">Diagram 3. Substantive Grounded Theory Model: Feedback Loops and Agency Buffers</div>
+              <div class="widget-subtitle">Trace any proposition (P1 to P6) or click a loop node to inspect its empirical lift and paired confirming/disconfirming voices.</div>
+            </div>
+            <div class="explore-controls" id="theory-controls">
+              <button type="button" class="explore-btn active" data-trace="all">Full Model</button>
+              <button type="button" class="explore-btn" data-trace="P1">P1 Craft</button>
+              <button type="button" class="explore-btn" data-trace="P2">P2 Dopamine</button>
+              <button type="button" class="explore-btn" data-trace="P3">P3 Ratchet</button>
+              <button type="button" class="explore-btn" data-trace="P4">P4 Tenure</button>
+              <button type="button" class="explore-btn" data-trace="P5">P5 Buffers</button>
+              <button type="button" class="explore-btn" data-trace="P6">P6 Intimacy</button>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 980 432" role="img" aria-label="Substantive Grounded Theory model showing exhaustion feedback loops and agency buffer pathways">
+              <defs>
+                <marker id="t-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#111111" />
+                </marker>
+                <marker id="t-arr-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#777777" />
+                </marker>
+                <marker id="t-arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#b91c1c" />
+                </marker>
+              </defs>
+
+              <!-- Edges: Trigger -> Fulcrum -->
+              <g class="svg-edge" data-props="P1,P2,P3,P4,P5,P6">
+                <path d="M 176 218 L 212 218" stroke="#111111" stroke-width="1.4" fill="none" marker-end="url(#t-arr)" />
+              </g>
+
+              <!-- Fulcrum -> Upper Loops -->
+              <g class="svg-edge" data-props="P1,P4">
+                <path d="M 390 176 C 410 176, 404 54, 424 54" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P2">
+                <path d="M 390 198 C 408 198, 408 116, 424 116" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P3,P6">
+                <path d="M 390 212 C 408 212, 408 178, 424 178" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+
+              <!-- Fulcrum -> Lower Buffers -->
+              <g class="svg-edge" data-props="P1,P6">
+                <path d="M 390 232 C 408 232, 408 264, 424 264" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P2,P5">
+                <path d="M 390 246 C 408 246, 408 326, 424 326" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P1,P4,P6">
+                <path d="M 390 264 C 410 264, 404 388, 424 388" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+
+              <!-- Upper Loops -> Hollow Exhaustion -->
+              <g class="svg-edge" data-props="P1,P4">
+                <path d="M 702 54 C 726 54, 724 96, 750 96" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P2">
+                <path d="M 702 116 L 750 116" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P3,P6">
+                <path d="M 702 178 C 726 178, 724 138, 750 138" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+
+              <!-- Lower Buffers -> Restored Agency -->
+              <g class="svg-edge" data-props="P1,P6">
+                <path d="M 702 264 C 726 264, 724 306, 750 306" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P2,P5">
+                <path d="M 702 326 L 750 326" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+              <g class="svg-edge" data-props="P1,P4,P6">
+                <path d="M 702 388 C 726 388, 724 348, 750 348" stroke="#111111" stroke-width="1.25" fill="none" marker-end="url(#t-arr)" />
+              </g>
+
+              <!-- Feedback loop over top: Exhaustion -> Compulsive Vibecoding -->
+              <g class="svg-edge" data-props="P2,P4">
+                <path d="M 858 68 C 858 8, 564 8, 564 26" stroke="#b91c1c" stroke-width="1.15" stroke-dasharray="3 3" fill="none" marker-end="url(#t-arr-red)" />
+                <rect x="646" y="4" width="166" height="15" fill="#ffffff" />
+                <text x="729" y="15" text-anchor="middle" font-family="Inter, sans-serif" font-size="9.8" fill="#b91c1c">FOMO &amp; panic re-fuel loop</text>
+              </g>
+
+              <!-- Circuit-breaker arc: Exhaustion -> Embodied Boundaries -->
+              <g class="svg-edge" data-props="P2,P5">
+                <path d="M 858 164 C 858 214, 742 202, 704 314" stroke="#666666" stroke-width="1.15" stroke-dasharray="4 3" fill="none" marker-end="url(#t-arr-muted)" />
+                <rect x="748" y="205" width="174" height="15" fill="#ffffff" />
+                <text x="835" y="216" text-anchor="middle" font-family="Inter, sans-serif" font-size="9.8" fill="#666666">Circuit-breaker: saturation / rest</text>
+              </g>
+
+              <!-- NODES -->
+              <g class="svg-node" data-tnode="TRIGGER" data-props="P1,P2,P3,P4,P5,P6" transform="translate(14, 166)">
+                <rect class="node-frame" width="162" height="104" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">TRIGGER · AX1</text>
+                <text x="12" y="43" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">Frictionless AI</text>
+                <text x="12" y="60" font-family="Georgia, serif" font-size="13" font-weight="700" fill="#111111">&amp; Pace Ratchets</text>
+                <text x="12" y="80" font-family="Inter, sans-serif" font-size="10" fill="#666666">Infinite backlogs,</text>
+                <text x="12" y="94" font-family="Inter, sans-serif" font-size="10" fill="#666666">executive mandates</text>
+              </g>
+
+              <g class="svg-node" data-tnode="FULCRUM" data-props="P1,P2,P3,P4,P5,P6" transform="translate(214, 152)">
+                <rect class="node-frame" width="176" height="132" rx="2" />
+                <rect x="0" y="0" width="176" height="3.5" fill="#b91c1c" />
+                <text x="12" y="23" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#b91c1c">CORE FULCRUM · AX4</text>
+                <text x="12" y="45" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#111111">Renegotiating</text>
+                <text x="12" y="63" font-family="Georgia, serif" font-size="13.5" font-weight="700" fill="#111111">Human Agency</text>
+                <text x="12" y="85" font-family="Inter, sans-serif" font-size="10" fill="#555555">Process vs. outcome</text>
+                <text x="12" y="100" font-family="Inter, sans-serif" font-size="10" fill="#555555">External vs. internal locus</text>
+                <text x="12" y="115" font-family="Inter, sans-serif" font-size="10" fill="#555555">Career tenure position</text>
+              </g>
+
+              <!-- Exhaustion Loops -->
+              <g class="svg-node" data-tnode="P1" data-props="P1,P4" transform="translate(426, 28)">
+                <rect class="node-frame" width="276" height="52" rx="2" />
+                <text x="12" y="20" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#111111">P1 · CRAFT-SUPERVISION INVERSION</text>
+                <text x="12" y="39" font-family="Inter, sans-serif" font-size="10" fill="#555555">Mental-model loss &amp; hypervising · 4.11&times; to 4.26&times;</text>
+              </g>
+
+              <g class="svg-node" data-tnode="P2" data-props="P2" transform="translate(426, 90)">
+                <rect class="node-frame" width="276" height="52" rx="2" />
+                <text x="12" y="20" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#111111">P2 · COMPULSIVE VIBECODING LOOP</text>
+                <text x="12" y="39" font-family="Inter, sans-serif" font-size="10" fill="#555555">No stopping cues · FOMO &amp; shovelware (n=56)</text>
+              </g>
+
+              <g class="svg-node" data-tnode="P3" data-props="P3,P6" transform="translate(426, 152)">
+                <rect class="node-frame" width="276" height="52" rx="2" />
+                <text x="12" y="20" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#111111">P3 / P6 · RATCHET, STIGMA &amp; SURROGACY</text>
+                <text x="12" y="39" font-family="Inter, sans-serif" font-size="10" fill="#555555">PR leaderboards &amp; isolation · 4.71&times; lift</text>
+              </g>
+
+              <!-- Buffer Pathways -->
+              <g class="svg-node" data-tnode="B1" data-props="P1,P6" transform="translate(426, 238)">
+                <rect class="node-frame" width="276" height="52" rx="2" />
+                <text x="12" y="20" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#111111">P1 / P6 · CRUFT PARTITION &amp; ABSTRACTION</text>
+                <text x="12" y="39" font-family="Inter, sans-serif" font-size="10" fill="#555555">Delegate plumbing, guard core design (n=32)</text>
+              </g>
+
+              <g class="svg-node" data-tnode="P5" data-props="P2,P5" transform="translate(426, 300)">
+                <rect class="node-frame" width="276" height="52" rx="2" />
+                <text x="12" y="20" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#111111">P5 · EMBODIED &amp; AI-FREE BOUNDARIES</text>
+                <text x="12" y="39" font-family="Inter, sans-serif" font-size="10" fill="#555555">AI-free craft, exercise &amp; decoupling (3.41&times; / 3.72&times;)</text>
+              </g>
+
+              <g class="svg-node" data-tnode="P4" data-props="P1,P4,P6" transform="translate(426, 362)">
+                <rect class="node-frame" width="276" height="52" rx="2" />
+                <text x="12" y="20" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.8" fill="#111111">P1 / P4 / P6 · OUTCOME LEVERAGE &amp; REFUSAL</text>
+                <text x="12" y="39" font-family="Inter, sans-serif" font-size="10" fill="#555555">Outcome builders (n=50) &amp; rejecting 'we' (n=32)</text>
+              </g>
+
+              <!-- Outcome Nodes -->
+              <g class="svg-node" data-tnode="OUT_NEG" data-props="P1,P2,P3,P4,P5,P6" transform="translate(752, 68)">
+                <rect class="node-frame" width="214" height="96" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">OUTCOME · AX6</text>
+                <text x="12" y="43" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Hollow Exhaustion</text>
+                <text x="12" y="60" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">&amp; Cascading Precarity</text>
+                <text x="12" y="81" font-family="Inter, sans-serif" font-size="10" fill="#555555">Erosion, isolation, dread (n=157)</text>
+              </g>
+
+              <g class="svg-node" data-tnode="OUT_POS" data-props="P1,P2,P4,P5,P6" transform="translate(752, 278)">
+                <rect class="node-frame" width="214" height="96" rx="2" />
+                <text x="12" y="22" font-family="Inter, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1" fill="#666666">OUTCOME · AX7</text>
+                <text x="12" y="43" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Restored Agency &amp;</text>
+                <text x="12" y="60" font-family="Georgia, serif" font-size="13.2" font-weight="700" fill="#111111">Pragmatic Equilibrium</text>
+                <text x="12" y="81" font-family="Inter, sans-serif" font-size="10" fill="#555555">Thriving or calm control (n=137)</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="widget-inspector" id="theory-inspector"></div>
+        </figure>
+
+        <p>
+          Six formal, testable propositions translate this storyline into specific causal claims and explicit boundary conditions, grounded jointly in quantitative patterns (Figures 4 and 5) and verbatim participant voices.
+        </p>
+
+        <figure class="data-fig">
+          <img src="./figures/fig5_proposition_pathways.webp" alt="Figure 5. Quantitative Grounding of Propositions: Agency Bifurcation and Coping Pathways" loading="lazy" />
+          <figcaption>
+            <strong>Figure 5. Quantitative Grounding of Propositions.</strong> Left: Confirming, Nuancing, and Disconfirming shares across six developer experience profiles (P1, P2, P3). Right: Coping strategy mix co-mentioned across four stressor contexts, contrasting individual boundary setting against identity decoupling and radical resistance (P3, P5). <span class="zoom-hint">Click image to enlarge.</span>
+          </figcaption>
+        </figure>
+
+        <!-- Proposition 1 -->
+        <article class="proposition" id="prop-p1">
+          <div class="prop-header">
+            <span class="prop-id">P1</span>
+            <h3 class="prop-title">Craft-Supervision Inversion and Intrinsic Reward Collapse</h3>
+          </div>
+          <p class="prop-statement">
+            When AI tools take over hands-on problem solving and leave engineers to police generated code, developers whose satisfaction and identity rest on craft suffer hollow exhaustion, shallower understanding, and identity rupture rather than relief.
+          </p>
+          <p>
+            In embedding space, <code>losing-craft-and-mental-model-joy</code> (<em>n</em> = 81, 11.4%) forms the tightest cluster in the entire dataset (<em>z</em> = 50.13), and 74% of its tagged comments confirm exhaustion (Figure 5A). That craft loss co-occurs far above chance with <code>eroding-deep-understanding-and-creativity</code> (<em>n</em> = 19, 4.26&times; lift, PMI = 2.09), <code>becoming-reluctant-ai-supervisor</code> (<em>n</em> = 16, 4.11&times; lift, PMI = 2.04; 79% confirming), and <code>experiencing-professional-identity-rupture</code> (<em>n</em> = 11, 4.01&times; lift, PMI = 2.00).
+          </p>
+          <p>
+            Confirming engineers describe an ironic reversal of automation's promise. Instead of offloading tedium, AI absorbs the rewarding puzzle and leaves behind verification drudgery:
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;I deliver a way more… and yet I do not feel any good about it. AI took over the job I like (digging to root causes, fixing issues, etc) and just left me with part I dislike - just hypervising and checking if it makes sense, only sometimes deciding on architecture and stuff. Zero dopamine for me.&rdquo;
+            <span class="cite-author">(<code>11mariom</code><sup class="fn-ref"><a href="#fn-1" data-fn="1">1</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;I'm not anti-AI or anything, but I find the new direction in software development rather unsatisfying. I could apply my experience to direct robots to develop tight code, with formal verification on top, but man, it's boring.&rdquo;
+            <span class="cite-author">(<code>NL807</code><sup class="fn-ref"><a href="#fn-2" data-fn="2">2</a></sup>)</span>
+          </blockquote>
+          <p>
+            As output accelerates, engineers also lose the quiet study time required to trust what they ship, trading mastery for anxious vigilance:
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;However, in the age of AI, there is no luxury of "studying the platform" anymore. It feels like every new task is just being dropped in a new environment, consulting AI about ways to do the thing, then vibe-evaluating which approach is correct and doing whatever you can to confirm your hypotheses, hopefully getting it right. At the end of the process, I don't feel satisfaction of mastering the platform, all I feel is the fatigue from walking the minefield the whole day.&rdquo;
+            <span class="cite-author">(<code>bheadmaster</code><sup class="fn-ref"><a href="#fn-3" data-fn="3">3</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;The "connecting-the-dots" no longer happens in my head. It happens on a GPU in a data center.&rdquo;
+            <span class="cite-author">(<code>endriju</code><sup class="fn-ref"><a href="#fn-4" data-fn="4">4</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;At work it seems that the only sides of the job that has been substituted by AI are the one that I used to like, so what is the purpose to pursuing a career in that? just money?&rdquo;
+            <span class="cite-author">(<code>roloter</code><sup class="fn-ref"><a href="#fn-5" data-fn="5">5</a></sup>)</span>
+          </blockquote>
+          <p>
+            <span class="boundary-label">Boundary and Disconfirming Cases:</span> Reward orientation strictly bounds this collapse. Among the 50 comments coded <code>thriving-through-outcome-oriented-ai-leverage</code> (<em>z</em> = 36.30), 72% directly disconfirm burnout (Figure 5A). Builders who treat code as a barrier to tangible products feel liberated rather than displaced:
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;i didn't get into programming because i wanted to program. i got into it because there was something i wanted to do, and programming was in the way of getting that thing done. i think some of us have forgotten that was the point.&rdquo;
+            <span class="cite-author">(<code>ic4l</code><sup class="fn-ref"><a href="#fn-6" data-fn="6">6</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;I've never enjoyed software development more! I'm having a great time building my product [...] This is the greatest work has ever been. It's like technology is finally delivering on all the promises of the past quarter century.&rdquo;
+            <span class="cite-author">(<code>dools</code><sup class="fn-ref"><a href="#fn-7" data-fn="7">7</a></sup>)</span>
+          </blockquote>
+          <p>
+            Between total alienation and total delegation, a third path preserves craft through selective partitioning (<code>curating-selective-human-ai-boundaries</code>, <em>n</em> = 32, <em>z</em> = 22.45), the single most common coping strategy among craft-stressed engineers (7%, Figure 5B):
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;To me there is the interesting part and the cruft. Most of software engineering is cruft. Important cruft but not intellectually challenging. So I’m happy to delegate that cruft to an agent.&rdquo;
+            <span class="cite-author">(<code>spockz</code><sup class="fn-ref"><a href="#fn-8" data-fn="8">8</a></sup>)</span>
+          </blockquote>
+        </article>
+
+        <!-- Proposition 2 -->
+        <article class="proposition" id="prop-p2">
+          <div class="prop-header">
+            <span class="prop-id">P2</span>
+            <h3 class="prop-title">Bimodal Dopamine Dysregulation Under Frictionless Execution</h3>
+          </div>
+          <p class="prop-statement">
+            Frictionless execution exhausts practitioners from opposite ends of the reward spectrum: it starves craft-oriented developers of slow, earned satisfaction while overstimulating compulsive builders whose rapid idea-to-prototype loops strip away natural stopping cues.
+          </p>
+          <p>
+            Alongside the 81 comments grieving dopamine starvation sit 56 accounts of dopamine overstimulation (<code>chasing-compulsive-vibecoding-dopamine</code>, <em>z</em> = 22.73; 48% confirming, 45% nuancing). Because rapid iteration removes built-in pauses, compulsive vibecoders reach for <code>enforcing-digital-boundaries-and-ai-free-hobbies</code> at 19% (Figure 5B; <em>n</em> = 15, 2.21&times; lift), the highest stressor-to-strategy response in the corpus.
+          </p>
+          <p>Read side by side, participants map both halves of this dopamine paradox with clinical clarity:</p>
+          <blockquote class="verbatim">
+            &ldquo;My buzz came from problem solving, getting little bits and building a mental model to solve the "why". AI does the same thing in 1/60th of the time, I just watch and move on. I never build any understanding, never get any sense of success.&rdquo;
+            <span class="cite-author">(<code>Ntrails</code><sup class="fn-ref"><a href="#fn-9" data-fn="9">9</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Someone wrote about dopamine. I'm exactly the opposite, I'm getting too much of it. I have agents running and improving my project almost all the time. [...] Because when there are still some credits left on my subscription and the agents aren't working, it's plainly a waste of money. And most likely my competitors are working, so I should be too.&rdquo;
+            <span class="cite-author">(<code>mlitwiniuk</code><sup class="fn-ref"><a href="#fn-10" data-fn="10">10</a></sup>)</span>
+          </blockquote>
+          <p>Even a developer who rejects blaming AI directly recognizes how removing small obstacles lengthens the cognitive race:</p>
+          <blockquote class="verbatim">
+            &ldquo;And mind you, this wasn’t even an issue with AI, It just helped me go over hurdles easier. Hurdles that before would have given me a break. Now I could just jump over them with much less effort. But that made the marathon longer.&rdquo;
+            <span class="cite-author">(<code>FacelessJim</code><sup class="fn-ref"><a href="#fn-11" data-fn="11">11</a></sup>)</span>
+          </blockquote>
+          <p>
+            <span class="boundary-label">Boundary and Disconfirming Cases:</span> Two circuit-breakers halt compulsive overstimulation. Pragmatic users (<code>treating-ai-pragmatically-without-distress</code>, <em>n</em> = 42; 55% disconfirming) describe natural novelty decay once curiosity wears off:
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;It is like when you buy a tape measure and want to measure everything, then you realize that knowing how long your forks and water bottles are is not that important, and then it goes back into the tool box, and you stop thinking about it except when you really need it.&rdquo;
+            <span class="cite-author">(<code>GuB-42</code><sup class="fn-ref"><a href="#fn-12" data-fn="12">12</a></sup>)</span>
+          </blockquote>
+          <p>
+            Meanwhile, confronting an oversupplied market (<code>confronting-shovelware-glut-and-saturation</code>, <em>n</em> = 72, <em>z</em> = 43.69) breaks side-project FOMO by stripping effortless apps of scarcity:
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;You should accept that nobody needs your app ideas anymore. This era is over. [...] I understand the FOMO but letting go and accepting that you feel uncomfortable if you are not building something is probably the only solution to your situation.&rdquo;
+            <span class="cite-author">(<code>big_paps</code><sup class="fn-ref"><a href="#fn-13" data-fn="13">13</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Now that everyone can create an app in matter of minutes, most ideas seem entirely worthless to me. There is an app for everything I need, why should I waste time reinventing the wheel?&rdquo;
+            <span class="cite-author">(<code>reeredfdfdf</code><sup class="fn-ref"><a href="#fn-14" data-fn="14">14</a></sup>)</span>
+          </blockquote>
+        </article>
+
+        <!-- Proposition 3 -->
+        <article class="proposition" id="prop-p3">
+          <div class="prop-header">
+            <span class="prop-id">P3</span>
+            <h3 class="prop-title">The Organizational Throughput Ratchet and Performative Compliance</h3>
+          </div>
+          <p class="prop-statement">
+            Faster task execution never buys engineers rest when management converts AI hype into escalated quotas and infinite backlogs; instead, that corporate ratchet deepens layoff anxiety and coerces performative enthusiasm under workplace Luddite stigma.
+          </p>
+          <p>
+            No two open codes co-occur more disproportionately than <code>enduring-relentless-acceleration-and-backlogs</code> (<em>n</em> = 63, <em>z</em> = 24.14) and <code>facing-escalating-management-expectations</code> (<em>n</em> = 31, <em>z</em> = 23.16; 81% confirming, Figure 5A), linking at <strong><em>n</em> = 13 and 4.71&times; lift (PMI = 2.24)</strong> (Figure 4B). Escalating corporate expectations also tie directly to displacement fear (<em>n</em> = 8, 2.85&times; lift), while reluctant supervision tracks relentless backlogs (<em>n</em> = 9, 2.97&times; lift).
+          </p>
+          <p>Workers recount how executive hype turns speed into performative telemetry, flooded review queues, and social silencing:</p>
+          <blockquote class="verbatim">
+            &ldquo;When the expectations go up, the corporate expectors expect more and more until the equilibrium or lawsuits hit.&rdquo;
+            <span class="cite-author">(<code>altmanaltman</code><sup class="fn-ref"><a href="#fn-15" data-fn="15">15</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;So since there's now a PR-count and token-spend leaderboard that they monitor, you have 8 parallel sessions going at all times, frying your brain with context switches. Maybe one or two of them are things that are on the product roadmap and will make a difference to customers. The rest are justifiable, if make-work.&rdquo;
+            <span class="cite-author">(<code>gregates</code><sup class="fn-ref"><a href="#fn-16" data-fn="16">16</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;now we’re basically production line workers looking at cheap widgets on a conveyor belt that speed past us at an ever increasing rate and all we can do is occasionally joink out the worst produce while most of the other stuff makes it through.&rdquo;
+            <span class="cite-author">(<code>throwaway63467</code><sup class="fn-ref"><a href="#fn-17" data-fn="17">17</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Some are faking it, out of fear I guess (That's me too. Once you're tagged as a luddite, you lost your all credibility capital.) [...] Curiosity died almost overnight. Nobody cares about how it's done; I don't think i had a technical question fueled by genuine interest in months.&rdquo;
+            <span class="cite-author">(<code>cafebabbe</code><sup class="fn-ref"><a href="#fn-18" data-fn="18">18</a></sup>)</span>
+          </blockquote>
+          <p>
+            <span class="boundary-label">Boundary and Contextual Qualifiers:</span> Two structural frames qualify corporate blame. Veterans trace chaotic tooling mandates to chronic pre-AI industry habits (<code>tracing-burnout-to-pre-ai-dysfunction</code>, <em>n</em> = 47, <em>z</em> = 8.51; 2.56&times; lift with <code>diagnosing-capitalist-and-ecological-doom</code>), while international readers locate fight-or-flight work intensity in American labor culture (<code>contrasting-us-hustle-with-european-norms</code>, <em>n</em> = 6, <em>z</em> = 6.30):
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;This part is, unfortunately, not new. I did my burn-out before the AI era, already exactly for that. [...] AI just accelerated this trend.&rdquo;
+            <span class="cite-author">(<code>pjerem</code><sup class="fn-ref"><a href="#fn-19" data-fn="19">19</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Are you in the US? What a horrible way to have to live your life in such constant "fight or flight", "struggle for life" mode ... sounds like Europe in the 1800s.&rdquo;
+            <span class="cite-author">(<code>CraftingLinks</code><sup class="fn-ref"><a href="#fn-20" data-fn="20">20</a></sup>)</span>
+          </blockquote>
+        </article>
+
+        <!-- Proposition 4 -->
+        <article class="proposition" id="prop-p4">
+          <div class="prop-header">
+            <span class="prop-id">P4</span>
+            <h3 class="prop-title">Career-Stage Bifurcation Across Displacement Dread and Leverage</h3>
+          </div>
+          <p class="prop-statement">
+            Career tenure splits practitioners into opposite trajectories: early-career entrants and mid-career craft specialists face acute displacement dread and skill lock-in, whereas seasoned product builders and vision-driven orchestrators gain unprecedented leverage.
+          </p>
+          <p>
+            Within the co-occurrence graph (Figure 4B), <code>differentiating-impact-by-career-stage</code> (<em>n</em> = 37, <em>z</em> = 22.81) stands out for pulling equally hard in opposite directions. It bridges at nearly identical strength to <code>fearing-cascading-labor-market-displacement</code> (<em>n</em> = 12, 3.59&times; lift, PMI = 1.84) and to <code>thriving-through-outcome-oriented-ai-leverage</code> (<em>n</em> = 9, 3.44&times; lift, PMI = 1.78).
+          </p>
+          <p>New entrants and mid-career specialists describe losing either their apprenticeship runway or their job mobility:</p>
+          <blockquote class="verbatim">
+            &ldquo;I entered into the tech industry as a software engineer in 2025, right as my company started adopting AI-assisted development. [...] Even though I'm outputting exponentially more code than when I started, I feel so much less satisfied and so much more tired. I think part of that is the mental fatigue of context switching between multiple agents all the time and reading AI output all day.&rdquo;
+            <span class="cite-author">(<code>rctittle</code><sup class="fn-ref"><a href="#fn-21" data-fn="21">21</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Couple that unease with a fear off mass layoffs (the other shoe is surely going to drop) and I find myself in a job I’ve been in for many years that I would otherwise be looking to leave. But I don’t want to switch companies because I’ll lose the knowledge that actually makes me useful in the AI age (e.g. the weird undocumented esoterica about why we did X in Y way) but my job itself is much less enjoyable than it once was.&rdquo;
+            <span class="cite-author">(<code>afavour</code><sup class="fn-ref"><a href="#fn-22" data-fn="22">22</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;And it's only the people who are already near the ends of their careers with a comfortable nest egg who are saying this isn't a problem.&rdquo;
+            <span class="cite-author">(<code>feoren</code><sup class="fn-ref"><a href="#fn-23" data-fn="23">23</a></sup>)</span>
+          </blockquote>
+          <p>Product-minded builders who spent decades blocked by boilerplate tell the mirror story of creative release, tempered only by shrinking commercial moats:</p>
+          <blockquote class="verbatim">
+            &ldquo;As an unmedicated ADHD + perfectionist I struggled for 20 years to finish or even start all the projects and ideas I had. [...] AI is incredible for me. Absolutely amazing. I can finally execute every single idea I ever had via a typo-ridden sentence and then 20 mins later its done in more ways than I could have imagined. I do feel a constant panic now though, that every opportunity to make money will evaporate and the things I thought were great and unique will be replicable by anyone.&rdquo;
+            <span class="cite-author">(<code>erlich</code><sup class="fn-ref"><a href="#fn-24" data-fn="24">24</a></sup>)</span>
+          </blockquote>
+          <p>
+            <span class="boundary-label">Boundary and Disconfirming Cases:</span> Critics push back on displacement dread by dismissing software-engineer tunnel vision (<code>dismissing-doomerism-and-laptop-myopia</code>, <em>n</em> = 22, <em>z</em> = 11.24) and likening AI to the 1990s web (<code>historicizing-disruption-and-questioning-naturalness</code>, <em>n</em> = 56, <em>z</em> = 16.64). Confirming voices counter those historical analogies on one decisive variable: speed (<code>contesting-historical-analogies-over-speed</code>, <em>n</em> = 12, <em>z</em> = 8.40).
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;The world is changing, stop whining about it and adapt.&rdquo;
+            <span class="cite-author">(<code>mbrgbr</code><sup class="fn-ref"><a href="#fn-25" data-fn="25">25</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;The difference is that it took years, if not decades, for this to happen. There was ample time to adapt.&rdquo;
+            <span class="cite-author">(<code>dbolgheroni</code><sup class="fn-ref"><a href="#fn-26" data-fn="26">26</a></sup>)</span>
+          </blockquote>
+        </article>
+
+        <!-- Proposition 5 -->
+        <article class="proposition" id="prop-p5">
+          <div class="prop-header">
+            <span class="prop-id">P5</span>
+            <h3 class="prop-title">Internalized Agency and Embodied Boundaries as Primary Resilience Buffers</h3>
+          </div>
+          <p class="prop-statement">
+            Practitioners protect psychological equilibrium most reliably when they claim internal locus of control and enact that agency through AI-free hobbies, physical embodiment, and deliberate decoupling of self-worth from programming.
+          </p>
+          <p>
+            No open code appears more often across the 708 comments than <code>enforcing-digital-boundaries-and-ai-free-hobbies</code> (<em>n</em> = 86, 12.1%, <em>z</em> = 44.31). Together with internal agency and somatic practice, it forms a tightly bound resilience triangle: <code>attributing-exhaustion-to-internal-agency</code> pairs with digital boundaries in 29 comments (3.41&times; lift, the highest raw co-occurrence in the corpus); digital boundaries pair with <code>pursuing-physical-embodiment-and-exercise</code> in 19 comments (3.72&times; lift) and with <code>treating-ai-pragmatically-without-distress</code> in 15 comments (2.94&times; lift); and <code>decoupling-identity-and-realigning-values</code> pairs with physical embodiment in 8 comments (2.93&times; lift).
+          </p>
+          <p>Those resilient voices consistently move from mental reframing to concrete physical action:</p>
+          <blockquote class="verbatim">
+            &ldquo;First, there is only one person here capable of opening and closing your laptop. If you're not liking how it feels when you open it after hours, you gotta just close it lol. AI isn't holding you at gunpoint.&rdquo;
+            <span class="cite-author">(<code>komali2</code><sup class="fn-ref"><a href="#fn-27" data-fn="27">27</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Do something physical. climb a mountain. build a shack. be absorbed completely in something else and be so exhausted you cannot think anymore about software and tech. And then try to look things at another angle.&rdquo;
+            <span class="cite-author">(<code>monegator</code><sup class="fn-ref"><a href="#fn-28" data-fn="28">28</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Before my burn-out, I defined myself as a software engineer. Now I define myself as a "dad, friend, rollerblader and oh yes I forgot, I also do things with computers to earn my income."&rdquo;
+            <span class="cite-author">(<code>pjerem</code><sup class="fn-ref"><a href="#fn-19" data-fn="19">19</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;From that I’m actually entering a season where I’m focusing solely on working hard at $work instead of frantically building to “escape the permanent underclass.” It feels like a huge burden was lifted from me.&rdquo;
+            <span class="cite-author">(<code>mattgreenrocks</code><sup class="fn-ref"><a href="#fn-29" data-fn="29">29</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;You can totally still just live and enjoy life if you choose. I know because it’s how I live my life. I don’t have ANY personal projects. Software is something I get paid to do - and I’m lucky that I love doing it - not something I do in my free time. [...] I read novels every day, walk in the woods, talk to friends, and generally seek maximum engagement with, and enjoyment from, this limited-time experience we call life.&rdquo;
+            <span class="cite-author">(<code>donkey_brains</code><sup class="fn-ref"><a href="#fn-30" data-fn="30">30</a></sup>)</span>
+          </blockquote>
+          <p>
+            <span class="boundary-label">Boundary Limits:</span> Individual habits cannot solve structural or clinical despair. Among commenters focused on <strong>Displacement and Systemic Doom</strong> (<em>n</em> = 110, Figure 5B), digital boundaries fall to just 3%. In their place rise stoic withdrawal (<code>renegat0x0</code>: <em>&ldquo;as a true stoic you dont think about problems you cannot fix&rdquo;</em><sup class="fn-ref"><a href="#fn-31" data-fn="31">31</a></sup>), radical infrastructure talk (<code>debating-radical-ai-resistance-and-governance</code>, <em>n</em> = 12; <code>mrtesthah</code>: <em>&ldquo;The data centers have physical locations.&rdquo;</em><sup class="fn-ref"><a href="#fn-32" data-fn="32">32</a></sup>), hesitation over having children (<code>incognito_robot</code>: <em>&ldquo;Honestly this precarious situation that our field is in is making me doubt if having kids is a good idea.&rdquo;</em><sup class="fn-ref"><a href="#fn-33" data-fn="33">33</a></sup>), structural critiques of capitalism (<code>bonehurtjuice</code>: <em>&ldquo;It's not AI. The exhaustion is from capitalism.&rdquo;</em><sup class="fn-ref"><a href="#fn-34" data-fn="34">34</a></sup>), and grave personal disclosures of suicide:
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;Suicide has been on the rise and this Christmas I heard of 2 male family members taking their lives. [...] If you feel hopeless, step back. Like really step back. Life truly can be precious and it can also be hell. Only difference between those two states is time. It takes time to rest. It takes time to heal.&rdquo;
+            <span class="cite-author">(<code>johndear223</code><sup class="fn-ref"><a href="#fn-35" data-fn="35">35</a></sup>)</span>
+          </blockquote>
+        </article>
+
+        <!-- Proposition 6 -->
+        <article class="proposition" id="prop-p6">
+          <div class="prop-header">
+            <span class="prop-id">P6</span>
+            <h3 class="prop-title">Intimate AI Surrogacy, Social Atomization, and the Contested &ldquo;We&rdquo;</h3>
+          </div>
+          <p class="prop-statement">
+            When instant AI answers replace peer troubleshooting and spill into parenting or personal advice, they deepen pre-existing remote-work isolation and provoke moral recoil; yet non-adopters forcefully reject that universal &ldquo;we,&rdquo; and adaptive teams redirect human collaboration upward in abstraction.
+          </p>
+          <p>
+            In the co-occurrence data, <code>mourning-social-atomization-and-disconnection</code> (<em>n</em> = 48, <em>z</em> = 16.68) tracks pre-existing industry dysfunction (<em>n</em> = 8, 2.51&times; lift), indicating that AI compounds an isolation remote work already began. Directly opposing that trajectory, <code>rejecting-universal-ai-reliance-claims</code> (<em>n</em> = 32, <em>z</em> = 22.80) links tightly to internal agency (<em>n</em> = 10, 3.16&times; lift) and digital boundaries (<em>n</em> = 10, 2.57&times; lift).
+          </p>
+          <p>Confirming commenters grieve the loss of friendships forged through shared technical struggle and recoil from letting software mediate intimate family judgment:</p>
+          <blockquote class="verbatim">
+            &ldquo;We spent quite a few days and weekends pouring over StackOverflow, searching obscure forums to solve the problem and we manage to do it. [...] And it made our friendship way stronger, we began meeting regularly and still meet to this day. This would not have happened if ChatGPT had been released as we would not have interacted and our friendship would not have blossomed. AI definitely took away the human touch and the need to collaborate.&rdquo;
+            <span class="cite-author">(<code>flashblaze</code><sup class="fn-ref"><a href="#fn-36" data-fn="36">36</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;You're describing straight up horror sci-fi fiction and I'd write off any person as insane who sees it as normal or healthy. When was the moment in history that everyone stopped actually using their fucking brains?&rdquo;
+            <span class="cite-author">(<code>archargelod</code><sup class="fn-ref"><a href="#fn-37" data-fn="37">37</a></sup>)</span>
+          </blockquote>
+          <p>
+            <span class="boundary-label">Boundary and Disconfirming Cases:</span> Three counter-arguments sharply limit any universal claim of human disconnection. Non-adopters refuse the collective pronoun, boundary-minded workers cultivate friendships outside employment, and collaborative teams shift live discussion from syntax to architecture:
+          </p>
+          <blockquote class="verbatim">
+            &ldquo;We? Maybe you do. You don't have to.&rdquo;
+            <span class="cite-author">(<code>seba_dos1</code><sup class="fn-ref"><a href="#fn-38" data-fn="38">38</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Work is not the only outlet for friendship and relationships, in fact - I think it's mentally healthier and stimulating building connections outside of one's work domain.&rdquo;
+            <span class="cite-author">(<code>cpursley</code><sup class="fn-ref"><a href="#fn-39" data-fn="39">39</a></sup>)</span>
+          </blockquote>
+          <blockquote class="verbatim">
+            &ldquo;Even with AI, I still have this collaborative experience (almost daily) - we just shift to a higher-level of abstraction. Humans focus on design/product/architectural documents and do live discussion/review with other humans. [...] Humans focus on the inherent complexity - machines on the incidental complexity.&rdquo;
+            <span class="cite-author">(<code>joshmarlow</code><sup class="fn-ref"><a href="#fn-40" data-fn="40">40</a></sup>)</span>
+          </blockquote>
+        </article>
+      </section>
+
+      <!-- Section 6: Quarantined Meta & Limits -->
+      <section id="limits">
+        <span class="sec-index">06 · Audit &amp; Scope</span>
+        <h2>Quarantined Meta-Discourse and Reflexive Limits</h2>
+
+        <h3>Quarantined Platform Noise (<code>AXM</code>, <em>n</em> = 83, <em>z</em> = 40.47)</h3>
+        <p>
+          Isolating platform noise kept Hacker News habits from distorting substantive categories (PMI = &minus;1.82 to &minus;4.01 against every substantive axial group). Its three open codes capture lighthearted banter (<code>engaging-in-tangential-hn-banter</code>, <em>n</em> = 57), suspicion of bot or spam accounts (<code>policing-hn-norms-and-post-authenticity</code>, <em>n</em> = 19; <code>hypfer</code>: <em>&ldquo;Exactly the kind of bot or bot-like account that reacts on trigger words without comprehending the context&rdquo;</em><sup class="fn-ref"><a href="#fn-41" data-fn="41">41</a></sup>), and a self-contained debate over <code>&ldquo;-maxxing&rdquo;</code> slang (<code>critiquing-maxxing-slang-and-optimization-culture</code>, <em>n</em> = 10; <code>GrollingGrakbor</code>: <em>&ldquo;Would you say you'd rather be levelheadedmaxxing?&rdquo;</em><sup class="fn-ref"><a href="#fn-42" data-fn="42">42</a></sup>).
+        </p>
+
+        <h3>Scope Conditions and Methodological Limits</h3>
+        <ol class="method-list">
+          <li><strong>Community Self-Selection:</strong> Hacker News skews toward experienced, Western, software-focused practitioners, and a confession titled <em>&ldquo;I'm Exhausted&rdquo;</em> naturally attracts both exhausted peers and vocal contrarians. Reported frequencies characterize this discourse community rather than a random probability sample of all software engineers.</li>
+          <li><strong>Temporal Snapshot:</strong> All 708 comments arrived during an 8.29-hour window in late December 2026, when year-end fatigue can sharpen reflection. Longitudinal observation is required to determine whether novelty decay (<code>GuB-42</code><sup class="fn-ref"><a href="#fn-12" data-fn="12">12</a></sup>) or corporate throughput ratchets (<code>gregates</code><sup class="fn-ref"><a href="#fn-16" data-fn="16">16</a></sup>) prevail over the next two years.</li>
+          <li><strong>Hybrid Coding Scope:</strong> Embedding cohesion tests (35/38 codes at <em>z</em> &ge; 5.0), verbatim checks, and negative-case audits make every coding decision auditable, yet single-pipeline automated coding cannot replace multi-human inter-rater adjudication for clinical or regulatory decisions.</li>
+        </ol>
+      </section>
+
+      <!-- Section 7: Practical Implications -->
+      <section id="implications">
+        <span class="sec-index">07 · Implications</span>
+        <h2>Practical Implications</h2>
+        <ol class="method-list">
+          <li><strong>For Engineering Leaders:</strong> Rewarding PR volume or token spend (<code>gregates</code><sup class="fn-ref"><a href="#fn-16" data-fn="16">16</a></sup>) fuels hollow burnout, throwaway output (<code>lunar_mycroft</code>: <em>&ldquo;a ton of throwaway slop projects that are soon to be abandoned&rdquo;</em><sup class="fn-ref"><a href="#fn-43" data-fn="43">43</a></sup>), and coerced compliance (<code>cafebabbe</code><sup class="fn-ref"><a href="#fn-18" data-fn="18">18</a></sup>). Durable teams instead protect time for deep platform understanding (<code>bheadmaster</code><sup class="fn-ref"><a href="#fn-3" data-fn="3">3</a></sup>), measure real customer impact over raw throughput, and reserve human collaboration for architectural design (<code>joshmarlow</code><sup class="fn-ref"><a href="#fn-40" data-fn="40">40</a></sup>).</li>
+          <li><strong>For Individual Practitioners:</strong> Effective coping depends on diagnosing which dopamine pole is draining you. Craft-starved engineers regain satisfaction by delegating only boilerplate cruft (<code>spockz</code><sup class="fn-ref"><a href="#fn-8" data-fn="8">8</a></sup>) and protecting AI-free personal projects. Overstimulated vibecoders need firm stopping cues, physical embodiment, and an identity anchored beyond code (<code>FacelessJim</code><sup class="fn-ref"><a href="#fn-11" data-fn="11">11</a></sup>, <code>monegator</code><sup class="fn-ref"><a href="#fn-28" data-fn="28">28</a></sup>, <code>pjerem</code><sup class="fn-ref"><a href="#fn-19" data-fn="19">19</a></sup>).</li>
+          <li><strong>For AI Toolmakers and Product Teams:</strong> Tools built around endless generation and use-it-or-lose-it subscription quotas intensify compulsive monitoring (<code>mlitwiniuk</code><sup class="fn-ref"><a href="#fn-10" data-fn="10">10</a></sup>) and flood review queues with superficial output (<code>throwaway63467</code><sup class="fn-ref"><a href="#fn-17" data-fn="17">17</a></sup>). Commenters instead welcome tools that compress mechanical plumbing (<code>spockz</code><sup class="fn-ref"><a href="#fn-8" data-fn="8">8</a></sup>), keep humans in charge of core architectural design (<code>joshmarlow</code><sup class="fn-ref"><a href="#fn-40" data-fn="40">40</a></sup>), and support deep platform comprehension rather than frictionless one-shot code generation (<code>bheadmaster</code><sup class="fn-ref"><a href="#fn-3" data-fn="3">3</a></sup>).</li>
+        </ol>
+      </section>
+
+      <!-- Footnotes -->
+      <section class="footnotes" id="footnotes" aria-labelledby="h-footnotes">
+        <span class="sec-index">Primary Source Archive</span>
+        <h2 id="h-footnotes">Footnotes and Verbatim Comment References</h2>
+        <ol class="fn-list" id="fn-list"></ol>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Tufte citation preview -->
+  <div id="fn-popover" role="tooltip"></div>
+
+  <!-- Lightbox for full-resolution figure inspection -->
+  <div id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure preview">
+    <img id="lightbox-img" src="" alt="" />
+    <div id="lightbox-caption"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED EMPIRICAL DATA FOR ALL INTERACTIVE EXPLORATION WIDGETS
+    // =========================================================================
+
+    const PIPELINE_STAGES = {
+      P0: {
+        kicker: "Phase 0 · Corpus Acquisition",
+        title: "Full Hacker News Tree Extraction",
+        metrics: "759 total nodes fetched · 708 active comments · 553 unique authors · 60,038 words · 8.29h window",
+        body: "Retrieved all comment nodes under HN #51083345 via the official Firebase API, preserving full thread depth (0 to 6) and parent relationships. Excluded 9 deleted and 42 dead nodes; retained every active post (334 root comments, 374 replies; median 62 words, p90 191 words).",
+        extra: "Short replies under 120 characters (n = 81) were paired with a concise parent snippet so terse responses ('Me too', 'Same brother') preserved conversational context without pulling longer comments toward their parent."
+      },
+      E1: {
+        kicker: "Computational Embedding Layer",
+        title: "gemini-embedding-2 on a Mean-Centered Unit Hypersphere",
+        metrics: "1,536 dimensions · symmetric clustering prompt · raw median cos 0.753 -> centered median cos -0.011",
+        body: "All 708 active comments were embedded using gemini-embedding-2 (task: clustering | query: <text>). Because single-thread discussions occupy a narrow anisotropic cone, we subtracted the corpus mean vector and re-normalized every embedding to unit L2 norm.",
+        extra: "This same 1,536D representation powered both unsupervised discovery (Phase 1A) and independent construct validation (Phase 2), ensuring full mathematical reproducibility."
+      },
+      P1A: {
+        kicker: "Phase 1A · Embedding-Assisted Discovery",
+        title: "Fine-Grained Micro-Clusters Plus Semantic Outliers",
+        metrics: "k = 24 spherical K-Means micro-clusters (sizes 12 to 54, sil = 0.0603) + 20 global semantic outliers",
+        body: "Rather than jumping straight to coarse topics, fine-grained micro-clustering surfaced small but theoretically vital pockets: parenting dread (n = 7), acute mental-health crisis (n = 11), workplace Luddite stigma (n = 5), US vs. Europe norms (n = 6), and '-maxxing' slang meta-debates (n = 10).",
+        extra: "Including the 20 comments farthest from their assigned micro-centroids forced the inductive codebook to confront disconfirming negative cases and edge voices from the start."
+      },
+      P1B: {
+        kicker: "Phase 1B · Inductive Open Coding",
+        title: "38 Gerundial Open Codes Across All 708 Comments",
+        metrics: "38 codes (gemini-4-neon) · 708/708 coded (gemini-helium) · mean 1.97 codes/comment · 693 verified in-vivo quotes (97.9%)",
+        body: "Every open code was specified with gerundial action labels, operational definitions, inclusion/exclusion rules, and verbatim in-vivo phrases. Each comment was also classified as Confirming (238), Nuancing (270), Disconfirming (122), or Meta/Tangent (78).",
+        extra: "Constant comparison allowed emergent codes outside the 38-code schema; the most frequent emergent code appeared in only 3 comments (human-accountability-imperative), confirming high initial coverage."
+      },
+      P2: {
+        kicker: "Phase 2 · Independent Embedding Validation",
+        title: "Permutation Cohesion, Ward Centroids, Saturation & PMI",
+        metrics: "35/38 codes at z >= 5.0 (p < 1e-6) · median z = 19.82 · 90% saturation at n = 150 · 100% at n = 360",
+        body: "For each open code, mean pairwise centered cosine similarity was benchmarked against 500 random equal-sized draws. Ward clustering of all 38 code centroids revealed both exact topical corroboration and productive divergence where embeddings group opposing stances.",
+        extra: "Chronological tracking showed all 38 codes stabilized by comment 360 (51% of thread), while unique inter-code pairs kept climbing through comment 708."
+      },
+      P3: {
+        kicker: "Phase 3 · Formal Axial Coding",
+        title: "Strauss & Corbin Paradigm Partition (7 Substantive + 1 Meta)",
+        metrics: "100% partition of 38 codes · category cohesion z = 16.68 to 40.47 · strongest bridge AX4 <-> AX7 (+0.82 PMI)",
+        body: "All 38 validated open codes were partitioned cleanly into Causal Conditions (AX1), Central Phenomenon (AX2), Contextual Backdrop (AX3), Intervening Conditions (AX4), Coping Strategies (AX5), Consequences (AX6), Negative Cases (AX7), and Quarantined Meta-Discourse (AXM).",
+        extra: "Signed PMI across the 8 x 8 axial matrix confirmed a clean bifurcation between the hollow-acceleration spiral (AX1-AX2-AX6) and the agency-reclamation circuit (AX4-AX5-AX7)."
+      },
+      P4: {
+        kicker: "Phase 4 · Selective Coding & Theory Building",
+        title: "Core Category, 6 Testable Propositions & Verbatim Audit",
+        metrics: "Core Category: Renegotiating Human Agency Under Frictionless Acceleration · 44 verified HN footnote URLs",
+        body: "Selective integration unified confirming exhaustion accounts and disconfirming thriving accounts under one explanatory fulcrum. Every proposition (P1 to P6) pairs lift/PMI evidence with explicit boundary conditions and verbatim participant quotes.",
+        extra: "An automated verifier confirmed 37/37 blockquotes and 8/8 inline quotes character-for-character against raw Firebase API JSON, with 0 unverified citations."
+      }
+    };
+
+    const OPEN_CODE_DEFS = {
+      "enduring-relentless-acceleration-and-backlogs": { n: 63, z: 24.14, def: "Experiencing continuous operational fatigue as AI speeds up task execution without reducing the queue of problems, leaving no breathing room between tickets." },
+      "facing-escalating-management-expectations": { n: 31, z: 23.16, def: "Attributing workplace exhaustion to executives, clients, or managers ratcheting up delivery demands based on LinkedIn hype and unrealistic assumptions about AI productivity." },
+      "contesting-historical-analogies-over-speed": { n: 12, z: 8.40, def: "Rejecting reassuring comparisons to past technological disruptions by arguing that AI's velocity and breadth deny workers multi-decade adaptation windows." },
+      "losing-craft-and-mental-model-joy": { n: 81, z: 50.13, def: "Grieving the disappearance of intrinsic satisfaction, sweet fatigue, and earned dopamine formerly derived from assembling mental models and crafting code piece by piece." },
+      "chasing-compulsive-vibecoding-dopamine": { n: 56, z: 22.73, def: "Becoming trapped in an addictive, high-frequency feedback loop of rapid idea-to-prototype generation, FOMO, and inability to close the laptop." },
+      "becoming-reluctant-ai-supervisor": { n: 34, z: 26.37, def: "Experiencing role degradation as AI appropriates enjoyable engineering work and relegates the developer to tedious monitoring, approving, and verifying generated output." },
+      "experiencing-professional-identity-rupture": { n: 24, z: 10.01, def: "Suffering existential disorientation when AI devalues the technical mastery and computer-whisperer identity around which a worker built their self-worth." },
+      "expressing-concise-burnout-solidarity": { n: 23, z: 16.09, def: "Offering brief, empathetic affirmation or shared recognition of exhaustion in direct response to the author's question without elaborating structural causes." },
+      "recoiling-from-intimate-ai-surrogacy": { n: 5, z: 4.24, def: "Expressing moral, psychological, or visceral revulsion at consulting AI for interpersonal conflicts, parenting emergencies, or personal advice in place of humans." },
+      "faking-enthusiasm-under-luddite-stigma": { n: 5, z: 2.69, def: "Performing coerced optimism about AI tools or silently swallowing doubts out of fear of being ostracized as a Luddite or obsolete gatekeeper." },
+      "confronting-shovelware-glut-and-saturation": { n: 72, z: 43.69, def: "Recognizing that effortless AI generation floods the ecosystem with redundant, unmonetizable shovelware while user demand and distribution remain scarce." },
+      "critiquing-ai-slop-and-capability-limits": { n: 56, z: 24.38, def: "Evaluating AI-generated code skeptically by highlighting unreadable output, domain-expert disappointment, basic safety bugs, and throwaway projects." },
+      "diagnosing-capitalist-and-ecological-doom": { n: 53, z: 19.41, def: "Situating AI fatigue within broader systemic crises including ruling-class domination, VC business models, energy drain, climate change, and civilizational decline." },
+      "tracing-burnout-to-pre-ai-dysfunction": { n: 47, z: 8.51, def: "Contextualizing current exhaustion as an acceleration of pre-existing software industry chaos, methodology churn, and chronic burnout predating LLMs." },
+      "evaluating-everyday-domestic-ai-utility": { n: 15, z: 22.32, def: "Debating the practical reliability and mundane usefulness of LLMs for ordinary household tasks such as finding, testing, or modifying cooking recipes." },
+      "contrasting-us-hustle-with-european-norms": { n: 6, z: 6.30, def: "Framing relentless ambition and fight-or-flight burnout as distinctively American cultural norms contrasted against European labor protections and lifestyle boundaries." },
+      "attributing-exhaustion-to-internal-agency": { n: 70, z: 35.06, def: "Redirecting the locus of burnout from external AI forces to the author's own psychological drives, grief processing, or self-selected social circle." },
+      "historicizing-disruption-and-questioning-naturalness": { n: 56, z: 16.64, def: "Normalizing AI anxiety by comparing it to Google, the 1990s Internet, or earlier industrial shifts while questioning whether digital work was ever natural." },
+      "differentiating-impact-by-career-stage": { n: 37, z: 22.81, def: "Highlighting how career tenure (new entrant, mid-career IC, or seasoned veteran/manager) mediates vulnerability to displacement versus AI leverage." },
+      "reframing-ai-as-abstract-delegation": { n: 25, z: 22.75, def: "Conceptualizing AI not as the end of deep engineering, but as a shift upward in abstraction demanding architectural judgment and human design review." },
+      "contesting-remote-work-loneliness-narratives": { n: 8, z: 15.97, def: "Challenging the claim that remote work inherently causes loneliness by defending introverted preferences and advocating friendships outside work." },
+      "enforcing-digital-boundaries-and-ai-free-hobbies": { n: 86, z: 44.31, def: "Intentionally stepping away from vibecoding, practicing rest as a skill, reading offline, and protecting cherished personal coding projects as AI-free sanctuaries." },
+      "decoupling-identity-and-realigning-values": { n: 46, z: 14.76, def: "Protecting psychological resilience by separating personal identity from one's programming profession and anchoring meaning in family, faith, or stoic acceptance." },
+      "pursuing-physical-embodiment-and-exercise": { n: 42, z: 20.55, def: "Counteracting screen-induced fatigue through consistent bodily movement (walking, cycling, climbing, lifting) or tactile offline craft such as farming and shop work." },
+      "curating-selective-human-ai-boundaries": { n: 32, z: 22.45, def: "Partitioning work so humans retain core algorithmic or creative design while offloading mechanical plumbing and boilerplate cruft to AI agents." },
+      "debating-radical-ai-resistance-and-governance": { n: 12, z: 13.12, def: "Discussing extreme state interventions, collective revolt, or physical disruption of data centers alongside skepticism about practical anti-AI policy." },
+      "fearing-cascading-labor-market-displacement": { n: 64, z: 30.49, def: "Anticipating widespread employment contraction from stalled developer hiring to autonomous trucking, automated factories, and downstream trade collapse." },
+      "mourning-social-atomization-and-disconnection": { n: 48, z: 16.68, def: "Lamenting the erosion of human solidarity, collaborative coworker debugging, and community recognition as screens and AI isolate individuals." },
+      "eroding-deep-understanding-and-creativity": { n: 39, z: 17.48, def: "Observing that rapid AI output starves practitioners of the time needed to learn deeply, master complex platforms, or sustain authentic creative integrity." },
+      "surfacing-acute-despair-and-mental-health-crisis": { n: 11, z: 6.36, def: "Disclosing severe psychological suffering beyond ordinary job fatigue, including pervasive anhedonia, profound isolation, and accounts of rising suicides." },
+      "dreading-futures-for-children-and-parenting": { n: 7, z: 4.78, def: "Expressing generational anxiety that makes prospective parents reconsider having children and leads current parents to grieve the unstable world kids inherit." },
+      "thriving-through-outcome-oriented-ai-leverage": { n: 50, z: 36.30, def: "Disconfirming burnout by celebrating AI as an exhilarating force multiplier among builders who treat code instrumentally to ship tangible products." },
+      "treating-ai-pragmatically-without-distress": { n: 42, z: 8.37, def: "Reporting calm emotional equilibrium and healthy work-life balance while treating AI as an ordinary, bounded tool once initial novelty decays." },
+      "rejecting-universal-ai-reliance-claims": { n: 32, z: 22.80, def: "Disputing the author's collective 'we' framing by asserting personal refusal or low usage of AI and reminding readers that intimate reliance is optional." },
+      "dismissing-doomerism-and-laptop-myopia": { n: 22, z: 11.24, def: "Rejecting apocalyptic tech-collapse narratives as crying-wolf doomerism or the insular bias of keyboard-bound workers ignoring thriving offline life." },
+      "engaging-in-tangential-hn-banter": { n: 57, z: 27.97, def: "Participating in lighthearted social pleasantries, inside jokes, or orthogonal technical digressions loosely spun off from parent comments." },
+      "policing-hn-norms-and-post-authenticity": { n: 19, z: 13.74, def: "Questioning the value, originality, or suspected AI-assisted authorship of burnout confessions on Hacker News, or scrutinizing bot accounts and karma." },
+      "critiquing-maxxing-slang-and-optimization-culture": { n: 10, z: 20.23, def: "Meta-commenting on the etymology, meme aesthetics, and cultural pathology of '-maxxing' terminology as emblematic of relentless online self-optimization." }
+    };
+
+    const AXIAL_DATA = [
+      {
+        id: "AX1", role: "Causal Conditions", substantive: true,
+        name: "Structural Velocity and Corporate Throughput Ratchets",
+        reach: 93, pct: "13.1%", z: "27.39",
+        cases: { confirming: 55, nuancing: 37, disconfirming: 1, meta: 0 },
+        codes: ["enduring-relentless-acceleration-and-backlogs", "facing-escalating-management-expectations", "contesting-historical-analogies-over-speed"],
+        spectra: "Pace extraction: learning slack vs. infinite backlog treadmill. Adaptation horizon: decades vs. months.",
+        summary: "External pace-compressing forces convert AI from an optional timesaver into a relentless operational treadmill: executives ratchet quotas on hype, infinite backlogs absorb every efficiency gain, and extreme velocity collapses generational adaptation windows.",
+        quote: "When the expectations go up, the corporate expectors expect more and more until the equilibrium or lawsuits hit.",
+        author: "altmanaltman", hnId: 51085505, fn: 15
+      },
+      {
+        id: "AX2", role: "Central Phenomenon", substantive: true, accent: true,
+        name: "Hollow Exhaustion, Craft Loss, and Role Alienation",
+        reach: 182, pct: "25.7%", z: "36.93",
+        cases: { confirming: 116, nuancing: 55, disconfirming: 8, meta: 3 },
+        codes: ["losing-craft-and-mental-model-joy", "chasing-compulsive-vibecoding-dopamine", "becoming-reluctant-ai-supervisor", "experiencing-professional-identity-rupture", "expressing-concise-burnout-solidarity", "recoiling-from-intimate-ai-surrogacy", "faking-enthusiasm-under-luddite-stigma"],
+        spectra: "Dopamine valence: craft starvation vs. compulsive overstimulation. Role autonomy: hands-on craft vs. reluctant supervision.",
+        summary: "A qualitatively hollow fatigue arising from simultaneous reward and identity disruption: craft-oriented engineers lose slow mental-model joy while supervising machine output, whereas overstimulated builders chase compulsive vibecoding loops without stopping cues.",
+        quote: "AI took over the job I like (digging to root causes, fixing issues, etc) and just left me with part I dislike - just hypervising and checking if it makes sense... Zero dopamine for me.",
+        author: "11mariom", hnId: 51086220, fn: 1
+      },
+      {
+        id: "AX3", role: "Contextual Conditions", substantive: true,
+        name: "Ecosystem Saturation, Slop, and Systemic Backdrop",
+        reach: 211, pct: "29.8%", z: "16.68",
+        cases: { confirming: 90, nuancing: 93, disconfirming: 24, meta: 4 },
+        codes: ["confronting-shovelware-glut-and-saturation", "critiquing-ai-slop-and-capability-limits", "diagnosing-capitalist-and-ecological-doom", "tracing-burnout-to-pre-ai-dysfunction", "evaluating-everyday-domestic-ai-utility", "contrasting-us-hustle-with-european-norms"],
+        spectra: "Signal-to-noise: durable value vs. throwaway slop. Labor regime: US fight-or-flight vs. European norms.",
+        summary: "The broader technical, economic, and cultural terrain surrounding AI fatigue: oversupplied shovelware apps, unreadable AI slop, pre-AI organizational chaos, late-stage capitalist dread, and sharp US-versus-Europe work-culture contrasts.",
+        quote: "Now that everyone can create an app in matter of minutes, most ideas seem entirely worthless to me. There is an app for everything I need, why should I waste time reinventing the wheel?",
+        author: "reeredfdfdf", hnId: 51089497, fn: 14
+      },
+      {
+        id: "AX4", role: "Intervening Conditions", substantive: true,
+        name: "Agency Framing, Tenure, and Cognitive Reframing",
+        reach: 176, pct: "24.9%", z: "21.63",
+        cases: { confirming: 19, nuancing: 88, disconfirming: 68, meta: 1 },
+        codes: ["attributing-exhaustion-to-internal-agency", "historicizing-disruption-and-questioning-naturalness", "differentiating-impact-by-career-stage", "reframing-ai-as-abstract-delegation", "contesting-remote-work-loneliness-narratives"],
+        spectra: "Locus of control: external inevitability vs. internal agency. Abstraction stance: execution loss vs. architectural delegation.",
+        summary: "Moderating conditions explaining why identically exposed workers diverge sharply: claiming internal agency, career tenure positioning, historicizing AI alongside prior waves, and reframing AI as higher-level engineering abstraction.",
+        quote: "Even with AI, I still have this collaborative experience (almost daily) - we just shift to a higher-level of abstraction... Humans focus on the inherent complexity - machines on the incidental complexity.",
+        author: "joshmarlow", hnId: 51089628, fn: 40
+      },
+      {
+        id: "AX5", role: "Action / Strategies", substantive: true,
+        name: "Boundary Reclamation, Embodiment, and Value Realignment",
+        reach: 175, pct: "24.7%", z: "34.24",
+        cases: { confirming: 28, nuancing: 115, disconfirming: 32, meta: 0 },
+        codes: ["enforcing-digital-boundaries-and-ai-free-hobbies", "decoupling-identity-and-realigning-values", "pursuing-physical-embodiment-and-exercise", "curating-selective-human-ai-boundaries", "debating-radical-ai-resistance-and-governance"],
+        spectra: "Human-AI boundary: offline sanctuary vs. selective cruft delegation. Scale: personal hygiene vs. radical resistance.",
+        summary: "Layered strategies for reclaiming agency: defending AI-free hobbies, grounding the body in physical exercise and tactile craft, decoupling self-worth from programming, delegating only mechanical cruft, and at the macro fringe debating radical governance.",
+        quote: "Before my burn-out, I defined myself as a software engineer. Now I define myself as a \"dad, friend, rollerblader and oh yes I forgot, I also do things with computers to earn my income.\"",
+        author: "pjerem", hnId: 51084270, fn: 19
+      },
+      {
+        id: "AX6", role: "Consequences", substantive: true,
+        name: "Epistemic Erosion, Atomization, and Existential Precarity",
+        reach: 157, pct: "22.2%", z: "19.83",
+        cases: { confirming: 98, nuancing: 55, disconfirming: 3, meta: 1 },
+        codes: ["fearing-cascading-labor-market-displacement", "mourning-social-atomization-and-disconnection", "eroding-deep-understanding-and-creativity", "surfacing-acute-despair-and-mental-health-crisis", "dreading-futures-for-children-and-parenting"],
+        spectra: "Epistemic depth: platform mastery vs. shallow verification fatigue. Severity: career fear vs. reproductive dread and despair.",
+        summary: "When agency goes unbuffered, frictionless speed cascades into eroded platform comprehension, social atomization, fears of broad white-collar and trade displacement, reproductive hesitation, and acute mental-health distress.",
+        quote: "At the end of the process, I don't feel satisfaction of mastering the platform, all I feel is the fatigue from walking the minefield the whole day.",
+        author: "bheadmaster", hnId: 51085540, fn: 3
+      },
+      {
+        id: "AX7", role: "Negative Cases", substantive: true,
+        name: "Outcome-Oriented Thriving and Pragmatic Refusal",
+        reach: 137, pct: "19.4%", z: "23.90",
+        cases: { confirming: 1, nuancing: 42, disconfirming: 93, meta: 1 },
+        codes: ["thriving-through-outcome-oriented-ai-leverage", "treating-ai-pragmatically-without-distress", "rejecting-universal-ai-reliance-claims", "dismissing-doomerism-and-laptop-myopia"],
+        spectra: "Reward orientation: process-crafting vs. outcome-shipping. Volition: coerced immersion vs. bounded non-adoption.",
+        summary: "Accounting for the bulk of the 122 disconfirming cases, these accounts specify the exact boundary conditions under which AI yields exhilaration or calm: instrumental product orientation, natural novelty decay, and deliberate refusal of intimate AI adoption.",
+        quote: "i didn't get into programming because i wanted to program. i got into it because there was something i wanted to do, and programming was in the way of getting that thing done.",
+        author: "ic4l", hnId: 51086850, fn: 6
+      },
+      {
+        id: "AXM", role: "Quarantined Meta", substantive: false,
+        name: "Platform Norms, Meme Culture, and Tangential Banter",
+        reach: 83, pct: "11.7%", z: "40.47",
+        cases: { confirming: 5, nuancing: 3, disconfirming: 0, meta: 75 },
+        codes: ["engaging-in-tangential-hn-banter", "policing-hn-norms-and-post-authenticity", "critiquing-maxxing-slang-and-optimization-culture"],
+        spectra: "Relevance: lighthearted pleasantries vs. bot and spam norm policing.",
+        summary: "Quarantined cleanly from substantive theory (PMI -1.82 to -4.01 against all substantive categories; isolated inside Ward Centroid Group 2), preventing Hacker News banter, bot scrutiny, and '-maxxing' slang jokes from distorting behavioral findings.",
+        quote: "Would you say you'd rather be levelheadedmaxxing?",
+        author: "GrollingGrakbor", hnId: 51085528, fn: 42
+      }
+    ];
+
+    const THEORY_TRACES = {
+      all: {
+        kicker: "Substantive Model · Overview",
+        title: "Renegotiating Human Agency Under Frictionless Acceleration",
+        metrics: "Two polarized regimes: Exhaustion Spiral (AX1-AX2-AX6, PMI +0.22 to +0.54) vs. Agency Circuit (AX4-AX5-AX7, PMI +0.13 to +0.82)",
+        body: "Select P1 through P6 above, or click any node inside the diagram, to trace a specific causal pathway and compare its confirming evidence directly against its disconfirming boundary cases.",
+        confirm: { text: "The \"connecting-the-dots\" no longer happens in my head. It happens on a GPU in a data center.", author: "endriju", id: 51086538 },
+        counter: { text: "You can totally still just live and enjoy life if you choose. I know because it’s how I live my life.", author: "donkey_brains", id: 51086944 },
+        jump: "#theory"
+      },
+      P1: {
+        kicker: "Proposition P1 · Craft-Supervision Inversion",
+        title: "Process Craft Starvation vs. Outcome-Oriented Liberation",
+        metrics: "Craft Loss z = 50.13 (n = 81, 74% confirming) · 4.26x lift with Epistemic Erosion · 4.11x with Reluctant Supervision · bounded by 72% disconfirming Outcome Thriving (n = 50)",
+        body: "When AI appropriates hands-on mental-model building and leaves engineers to verify output, craft-oriented developers suffer hollow fatigue. Outcome-oriented builders and selective cruft delegators disconfirm collapse.",
+        confirm: { text: "AI took over the job I like (digging to root causes, fixing issues, etc) and just left me with part I dislike - just hypervising and checking if it makes sense... Zero dopamine for me.", author: "11mariom", id: 51086220 },
+        counter: { text: "To me there is the interesting part and the cruft. Most of software engineering is cruft... So I’m happy to delegate that cruft to an agent.", author: "spockz", id: 51085543 },
+        jump: "#prop-p1"
+      },
+      P2: {
+        kicker: "Proposition P2 · Bimodal Dopamine Dysregulation",
+        title: "Dopamine Starvation vs. Compulsive Vibecoding Overstimulation",
+        metrics: "Starvation (n = 81) vs. Overstimulation (n = 56, z = 22.73) · 19% boundary-coping spike (2.21x lift) · Shovelware Glut circuit-breaker (n = 72, z = 43.69)",
+        body: "Frictionless execution exhausts practitioners from both poles: removing slow puzzles starves craft dopamine, while removing implementation hurdles strips away natural rest cues. Novelty decay and shovelware saturation act as circuit-breakers.",
+        confirm: { text: "Hurdles that before would have given me a break. Now I could just jump over them with much less effort. But that made the marathon longer.", author: "FacelessJim", id: 51085298 },
+        counter: { text: "It is like when you buy a tape measure and want to measure everything, then you realize that knowing how long your forks and water bottles are is not that important, and then it goes back into the tool box.", author: "GuB-42", id: 51087562 },
+        jump: "#prop-p2"
+      },
+      P3: {
+        kicker: "Proposition P3 · Organizational Throughput Ratchet",
+        title: "Executive Quotas, Infinite Backlogs, and Luddite Stigma",
+        metrics: "Highest open-code lift in corpus: Backlogs <-> Management Expectations = 4.71x (n = 13, PMI = 2.24) · Corporate Ratchet = 81% confirming",
+        body: "AI velocity never yields slack when managers convert productivity hype into PR-count leaderboards and expanding backlogs, coercing performative enthusiasm under Luddite stigma.",
+        confirm: { text: "So since there's now a PR-count and token-spend leaderboard that they monitor, you have 8 parallel sessions going at all times, frying your brain with context switches.", author: "gregates", id: 51088756 },
+        counter: { text: "This part is, unfortunately, not new. I did my burn-out before the AI era, already exactly for that... AI just accelerated this trend.", author: "pjerem", id: 51084270 },
+        jump: "#prop-p3"
+      },
+      P4: {
+        kicker: "Proposition P4 · Career-Stage Bifurcation",
+        title: "Tenure Splits Displacement Dread From Builder Leverage",
+        metrics: "Career Tenure (n = 37, z = 22.81) bridges symmetrically to Displacement Fear (3.59x lift, n = 12) AND Outcome Thriving (3.44x lift, n = 9)",
+        body: "Early entrants and craft-locked mid-career engineers face acute layoff dread and eroded apprenticeship, while product-oriented veterans unlock stalled decades of ideas.",
+        confirm: { text: "I don’t want to switch companies because I’ll lose the knowledge that actually makes me useful in the AI age... but my job itself is much less enjoyable than it once was.", author: "afavour", id: 51084851 },
+        counter: { text: "I can finally execute every single idea I ever had via a typo-ridden sentence and then 20 mins later its done in more ways than I could have imagined.", author: "erlich", id: 51087720 },
+        jump: "#prop-p4"
+      },
+      P5: {
+        kicker: "Proposition P5 · Embodied Agency Buffers",
+        title: "Internal Locus of Control, AI-Free Hobbies, and Physical Embodiment",
+        metrics: "Digital Boundaries = #1 code (n = 86, z = 44.31) · 3.41x lift with Internal Agency (n = 29) · 3.72x with Physical Embodiment (n = 19) · drops to 3% under Systemic Doom",
+        body: "Practitioners who claim internal agency and operationalize it through AI-free hobbies, exercise, and identity decoupling maintain calm equilibrium; however, individual habits fail against severe structural or clinical despair.",
+        confirm: { text: "Do something physical. climb a mountain. build a shack. be absorbed completely in something else and be so exhausted you cannot think anymore about software and tech.", author: "monegator", id: 51084174 },
+        counter: { text: "It's not AI. The exhaustion is from capitalism.", author: "bonehurtjuice", id: 51088242 },
+        jump: "#prop-p5"
+      },
+      P6: {
+        kicker: "Proposition P6 · Intimate Surrogacy & The Contested 'We'",
+        title: "Social Atomization vs. Collective-Pronoun Refusal and Abstraction",
+        metrics: "Social Atomization (n = 48) <-> Pre-AI Dysfunction = 2.51x lift · Rejecting Universal 'We' (n = 32, z = 22.80) <-> Internal Agency = 3.16x lift",
+        body: "AI compounds remote-work isolation when instant answers replace collaborative debugging and provoke horror in domestic life; non-adopters forcefully reject the 'we' framing, while adaptive teams collaborate at architectural layers.",
+        confirm: { text: "AI definitely took away the human touch and the need to collaborate.", author: "flashblaze", id: 51087759 },
+        counter: { text: "We? Maybe you do. You don't have to.", author: "seba_dos1", id: 51087554 },
+        jump: "#prop-p6"
+      }
+    };
+
+    const FOOTNOTES = [
+      { n: 0, author: "eayurt", id: 51083345, role: "Original HN Post", codes: "I'm Exhausted (1,747 points, 708 active comments, Dec 28, 2026)" },
+      { n: 1, author: "11mariom", id: 51086220, role: "Confirming", codes: "becoming-reluctant-ai-supervisor, losing-craft-and-mental-model-joy, enduring-relentless-acceleration-and-backlogs" },
+      { n: 2, author: "NL807", id: 51086756, role: "Confirming", codes: "losing-craft-and-mental-model-joy, becoming-reluctant-ai-supervisor" },
+      { n: 3, author: "bheadmaster", id: 51085540, role: "Confirming", codes: "eroding-deep-understanding-and-creativity, losing-craft-and-mental-model-joy, becoming-reluctant-ai-supervisor" },
+      { n: 4, author: "endriju", id: 51086538, role: "Confirming", codes: "losing-craft-and-mental-model-joy, eroding-deep-understanding-and-creativity, faking-enthusiasm-under-luddite-stigma, recoiling-from-intimate-ai-surrogacy" },
+      { n: 5, author: "roloter", id: 51085719, role: "Confirming", codes: "losing-craft-and-mental-model-joy, experiencing-professional-identity-rupture, becoming-reluctant-ai-supervisor" },
+      { n: 6, author: "ic4l", id: 51086850, role: "Disconfirming", codes: "thriving-through-outcome-oriented-ai-leverage, experiencing-professional-identity-rupture, attributing-exhaustion-to-internal-agency, differentiating-impact-by-career-stage" },
+      { n: 7, author: "dools", id: 51085061, role: "Disconfirming", codes: "thriving-through-outcome-oriented-ai-leverage" },
+      { n: 8, author: "spockz", id: 51085543, role: "Nuancing", codes: "curating-selective-human-ai-boundaries, reframing-ai-as-abstract-delegation" },
+      { n: 9, author: "Ntrails", id: 51085159, role: "Confirming", codes: "losing-craft-and-mental-model-joy, becoming-reluctant-ai-supervisor, eroding-deep-understanding-and-creativity" },
+      { n: 10, author: "mlitwiniuk", id: 51085721, role: "Confirming", codes: "chasing-compulsive-vibecoding-dopamine, becoming-reluctant-ai-supervisor, enduring-relentless-acceleration-and-backlogs" },
+      { n: 11, author: "FacelessJim", id: 51085298, role: "Nuancing", codes: "chasing-compulsive-vibecoding-dopamine, enduring-relentless-acceleration-and-backlogs, enforcing-digital-boundaries-and-ai-free-hobbies, pursuing-physical-embodiment-and-exercise" },
+      { n: 12, author: "GuB-42", id: 51087562, role: "Disconfirming", codes: "historicizing-disruption-and-questioning-naturalness, attributing-exhaustion-to-internal-agency, treating-ai-pragmatically-without-distress" },
+      { n: 13, author: "big_paps", id: 51087186, role: "Nuancing", codes: "confronting-shovelware-glut-and-saturation, attributing-exhaustion-to-internal-agency, thriving-through-outcome-oriented-ai-leverage" },
+      { n: 14, author: "reeredfdfdf", id: 51089497, role: "Nuancing", codes: "confronting-shovelware-glut-and-saturation, fearing-cascading-labor-market-displacement" },
+      { n: 15, author: "altmanaltman", id: 51085505, role: "Confirming", codes: "facing-escalating-management-expectations, enduring-relentless-acceleration-and-backlogs" },
+      { n: 16, author: "gregates", id: 51088756, role: "Nuancing", codes: "facing-escalating-management-expectations, differentiating-impact-by-career-stage, enduring-relentless-acceleration-and-backlogs, fearing-cascading-labor-market-displacement" },
+      { n: 17, author: "throwaway63467", id: 51085404, role: "Nuancing", codes: "becoming-reluctant-ai-supervisor, critiquing-ai-slop-and-capability-limits, enduring-relentless-acceleration-and-backlogs" },
+      { n: 18, author: "cafebabbe", id: 51088338, role: "Confirming", codes: "faking-enthusiasm-under-luddite-stigma, mourning-social-atomization-and-disconnection, losing-craft-and-mental-model-joy, eroding-deep-understanding-and-creativity" },
+      { n: 19, author: "pjerem", id: 51084270, role: "Nuancing", codes: "tracing-burnout-to-pre-ai-dysfunction, decoupling-identity-and-realigning-values, pursuing-physical-embodiment-and-exercise" },
+      { n: 20, author: "CraftingLinks", id: 51085083, role: "Nuancing", codes: "contrasting-us-hustle-with-european-norms" },
+      { n: 21, author: "rctittle", id: 51088092, role: "Nuancing", codes: "becoming-reluctant-ai-supervisor, differentiating-impact-by-career-stage, losing-craft-and-mental-model-joy, enduring-relentless-acceleration-and-backlogs" },
+      { n: 22, author: "afavour", id: 51084851, role: "Confirming", codes: "losing-craft-and-mental-model-joy, fearing-cascading-labor-market-displacement, differentiating-impact-by-career-stage" },
+      { n: 23, author: "feoren", id: 51089749, role: "Confirming", codes: "fearing-cascading-labor-market-displacement, diagnosing-capitalist-and-ecological-doom, differentiating-impact-by-career-stage" },
+      { n: 24, author: "erlich", id: 51087720, role: "Nuancing", codes: "thriving-through-outcome-oriented-ai-leverage, confronting-shovelware-glut-and-saturation" },
+      { n: 25, author: "mbrgbr", id: 51085080, role: "Disconfirming", codes: "dismissing-doomerism-and-laptop-myopia" },
+      { n: 26, author: "dbolgheroni", id: 51088120, role: "Confirming", codes: "contesting-historical-analogies-over-speed" },
+      { n: 27, author: "komali2", id: 51085346, role: "Nuancing", codes: "attributing-exhaustion-to-internal-agency, confronting-shovelware-glut-and-saturation, enforcing-digital-boundaries-and-ai-free-hobbies" },
+      { n: 28, author: "monegator", id: 51084174, role: "Nuancing", codes: "pursuing-physical-embodiment-and-exercise, mourning-social-atomization-and-disconnection" },
+      { n: 29, author: "mattgreenrocks", id: 51086901, role: "Nuancing", codes: "decoupling-identity-and-realigning-values, experiencing-professional-identity-rupture, chasing-compulsive-vibecoding-dopamine" },
+      { n: 30, author: "donkey_brains", id: 51086944, role: "Disconfirming", codes: "attributing-exhaustion-to-internal-agency, treating-ai-pragmatically-without-distress, enforcing-digital-boundaries-and-ai-free-hobbies, decoupling-identity-and-realigning-values" },
+      { n: 31, author: "renegat0x0", id: 51085008, role: "Nuancing", codes: "decoupling-identity-and-realigning-values, enforcing-digital-boundaries-and-ai-free-hobbies, diagnosing-capitalist-and-ecological-doom" },
+      { n: 32, author: "mrtesthah", id: 51084111, role: "Confirming", codes: "debating-radical-ai-resistance-and-governance" },
+      { n: 33, author: "incognito_robot", id: 51085425, role: "Confirming", codes: "dreading-futures-for-children-and-parenting" },
+      { n: 34, author: "bonehurtjuice", id: 51088242, role: "Disconfirming", codes: "diagnosing-capitalist-and-ecological-doom, tracing-burnout-to-pre-ai-dysfunction" },
+      { n: 35, author: "johndear223", id: 51089459, role: "Confirming", codes: "surfacing-acute-despair-and-mental-health-crisis" },
+      { n: 36, author: "flashblaze", id: 51087759, role: "Confirming", codes: "mourning-social-atomization-and-disconnection" },
+      { n: 37, author: "archargelod", id: 51085013, role: "Nuancing", codes: "recoiling-from-intimate-ai-surrogacy, rejecting-universal-ai-reliance-claims" },
+      { n: 38, author: "seba_dos1", id: 51087554, role: "Disconfirming", codes: "rejecting-universal-ai-reliance-claims" },
+      { n: 39, author: "cpursley", id: 51084386, role: "Disconfirming", codes: "contesting-remote-work-loneliness-narratives" },
+      { n: 40, author: "joshmarlow", id: 51089628, role: "Disconfirming", codes: "reframing-ai-as-abstract-delegation, curating-selective-human-ai-boundaries" },
+      { n: 41, author: "hypfer", id: 51084219, role: "Meta / Tangent", codes: "policing-hn-norms-and-post-authenticity" },
+      { n: 42, author: "GrollingGrakbor", id: 51085528, role: "Meta / Tangent", codes: "critiquing-maxxing-slang-and-optimization-culture, engaging-in-tangential-hn-banter" },
+      { n: 43, author: "lunar_mycroft", id: 51087304, role: "Confirming", codes: "critiquing-ai-slop-and-capability-limits, confronting-shovelware-glut-and-saturation" }
+    ];
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // =========================================================================
+    // 2. DIAGRAM 1 EXPLORATION WIDGET (PIPELINE)
+    // =========================================================================
+    function renderPipelineStage(stageId) {
+      const info = PIPELINE_STAGES[stageId] || PIPELINE_STAGES.P0;
+      const fig = document.getElementById("diagram-pipeline");
+      fig.querySelectorAll(".svg-node").forEach((el) => {
+        el.classList.toggle("is-active", el.dataset.stage === stageId);
+      });
+      fig.querySelectorAll(".explore-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.stage === stageId);
+      });
+      fig.querySelectorAll(".svg-edge").forEach((edge) => {
+        const linked = edge.dataset.from === stageId || edge.dataset.to === stageId;
+        edge.classList.toggle("is-highlight", linked);
+      });
+      document.getElementById("pipeline-inspector").innerHTML = `
+        <div>
+          <div class="insp-kicker">${esc(info.kicker)}</div>
+          <p class="insp-heading">${esc(info.title)}</p>
+          <div class="insp-metrics">${esc(info.metrics)}</div>
+          <p style="margin:0; max-width:none;">${esc(info.body)}</p>
+        </div>
+        <div>
+          <div class="insp-kicker" style="color:var(--ink-muted);">Methodological Audit Note</div>
+          <p style="margin:0.35rem 0 0; max-width:none;">${esc(info.extra)}</p>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll("#diagram-pipeline .svg-node").forEach((n) => {
+      n.addEventListener("click", () => renderPipelineStage(n.dataset.stage));
+    });
+    document.querySelectorAll("#pipeline-controls .explore-btn").forEach((b) => {
+      b.addEventListener("click", () => renderPipelineStage(b.dataset.stage));
+    });
+    renderPipelineStage("P0");
+
+    // =========================================================================
+    // 3. DIAGRAM 2 EXPLORATION WIDGET (AXIAL CODING PARADIGM)
+    // =========================================================================
+    let activeAx = "AX2";
+    let activePFilter = "all";
+
+    function renderParadigm() {
+      const fig = document.getElementById("diagram-paradigm");
+      const ax = AXIAL_DATA.find((d) => d.id === activeAx) || AXIAL_DATA[1];
+
+      fig.querySelectorAll(".svg-node").forEach((el) => {
+        el.classList.toggle("is-active", el.dataset.ax === activeAx);
+      });
+
+      fig.querySelectorAll(".svg-edge").forEach((edge) => {
+        const pair = (edge.dataset.edge || "").split("-");
+        const grp = edge.dataset.group;
+        const touchesAx = pair.includes(activeAx);
+        if (activePFilter === "all") {
+          edge.classList.toggle("is-dimmed", !touchesAx);
+          edge.classList.toggle("is-highlight", touchesAx);
+        } else {
+          const inGrp = grp === activePFilter;
+          edge.classList.toggle("is-dimmed", !inGrp);
+          edge.classList.toggle("is-highlight", inGrp);
+        }
+      });
+
+      const tot = ax.cases.confirming + ax.cases.nuancing + ax.cases.disconfirming + ax.cases.meta;
+      const pConf = ((ax.cases.confirming / tot) * 100).toFixed(0);
+      const pNuan = ((ax.cases.nuancing / tot) * 100).toFixed(0);
+      const pDisc = ((ax.cases.disconfirming / tot) * 100).toFixed(0);
+      const pMeta = ((ax.cases.meta / tot) * 100).toFixed(0);
+
+      const codeList = ax.codes.map((c) => `<code>${esc(c)}</code>`).join(" ");
+
+      document.getElementById("paradigm-inspector").innerHTML = `
+        <div>
+          <div class="insp-kicker">${esc(ax.id)} · ${esc(ax.role)}</div>
+          <p class="insp-heading">${esc(ax.name)}</p>
+          <div class="insp-metrics">Reach: ${ax.reach} comments (${ax.pct}) · 1,536D cohesion z = ${ax.z} · ${ax.codes.length} open codes</div>
+          <p style="margin:0 0 0.55rem; max-width:none;">${esc(ax.summary)}</p>
+          <div class="case-bar" title="Confirming ${pConf}%, Nuancing ${pNuan}%, Disconfirming ${pDisc}%, Meta ${pMeta}%">
+            <span style="width:${pConf}%; background:#111111;"></span>
+            <span style="width:${pNuan}%; background:#777777;"></span>
+            <span style="width:${pDisc}%; background:#b91c1c;"></span>
+            <span style="width:${pMeta}%; background:#d4d4d4;"></span>
+          </div>
+          <div style="font-size:11px; color:var(--ink-muted); font-variant-numeric:tabular-nums;">
+            Confirming ${ax.cases.confirming} (${pConf}%) · Nuancing ${ax.cases.nuancing} (${pNuan}%) · Disconfirming ${ax.cases.disconfirming} (${pDisc}%)${ax.cases.meta ? ` · Meta ${ax.cases.meta}` : ""}
+          </div>
+        </div>
+        <div>
+          <div class="insp-kicker" style="color:var(--ink-muted);">Verbatim Anchor &amp; Constituent Codes</div>
+          <div class="insp-quote">&ldquo;${esc(ax.quote)}&rdquo;
+            <div class="insp-quote-meta">${esc(ax.author)} · <a href="https://news.ycombinator.com/item?id=${ax.hnId}" target="_blank" rel="noopener noreferrer">HN #${ax.hnId} &nearr;</a></div>
+          </div>
+          <div style="margin-top:0.55rem; line-height:1.8;">${codeList}</div>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll("#diagram-paradigm .svg-node").forEach((el) => {
+      el.addEventListener("click", () => {
+        activeAx = el.dataset.ax;
+        activePFilter = "all";
+        document.querySelectorAll("#paradigm-controls .explore-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.pfilter === "all");
+        });
+        renderParadigm();
+      });
+    });
+
+    document.querySelectorAll("#paradigm-controls .explore-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activePFilter = btn.dataset.pfilter;
+        document.querySelectorAll("#paradigm-controls .explore-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        renderParadigm();
+      });
+    });
+    renderParadigm();
+
+    // =========================================================================
+    // 4. DIAGRAM 3 EXPLORATION WIDGET (SUBSTANTIVE THEORY TRACER)
+    // =========================================================================
+    function renderTheoryTrace(traceKey) {
+      const info = THEORY_TRACES[traceKey] || THEORY_TRACES.all;
+      const fig = document.getElementById("diagram-theory");
+
+      fig.querySelectorAll("#theory-controls .explore-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.trace === traceKey);
+      });
+
+      fig.querySelectorAll(".svg-node").forEach((n) => {
+        if (traceKey === "all") {
+          n.classList.remove("is-dimmed", "is-active");
+          return;
+        }
+        const props = (n.dataset.props || "").split(",");
+        const match = props.includes(traceKey);
+        n.classList.toggle("is-dimmed", !match);
+        n.classList.toggle("is-active", n.dataset.tnode === traceKey);
+      });
+
+      fig.querySelectorAll(".svg-edge").forEach((e) => {
+        if (traceKey === "all") {
+          e.classList.remove("is-dimmed", "is-highlight");
+          return;
+        }
+        const props = (e.dataset.props || "").split(",");
+        const match = props.includes(traceKey);
+        e.classList.toggle("is-dimmed", !match);
+        e.classList.toggle("is-highlight", match);
+      });
+
+      document.getElementById("theory-inspector").innerHTML = `
+        <div>
+          <div class="insp-kicker">${esc(info.kicker)}</div>
+          <p class="insp-heading">${esc(info.title)}</p>
+          <div class="insp-metrics">${esc(info.metrics)}</div>
+          <p style="margin:0 0 0.45rem; max-width:none;">${esc(info.body)}</p>
+          ${traceKey !== "all" ? `<a href="${info.jump}" style="font-size:12px; font-weight:600; color:var(--accent); text-decoration:none;">Read full ${traceKey} analysis &darr;</a>` : ""}
+        </div>
+        <div>
+          <div class="insp-kicker" style="color:var(--ink-muted);">Confirming vs. Boundary Testimony</div>
+          <div class="insp-quote">&ldquo;${esc(info.confirm.text)}&rdquo;
+            <div class="insp-quote-meta">Confirming · ${esc(info.confirm.author)} · <a href="https://news.ycombinator.com/item?id=${info.confirm.id}" target="_blank" rel="noopener noreferrer">HN #${info.confirm.id} &nearr;</a></div>
+          </div>
+          <div class="insp-quote" style="border-left-color:var(--accent); margin-top:0.55rem;">&ldquo;${esc(info.counter.text)}&rdquo;
+            <div class="insp-quote-meta">Boundary / Counter · ${esc(info.counter.author)} · <a href="https://news.ycombinator.com/item?id=${info.counter.id}" target="_blank" rel="noopener noreferrer">HN #${info.counter.id} &nearr;</a></div>
+          </div>
+        </div>
+      `;
+    }
+
+    document.querySelectorAll("#theory-controls .explore-btn").forEach((b) => {
+      b.addEventListener("click", () => renderTheoryTrace(b.dataset.trace));
+    });
+    document.querySelectorAll("#diagram-theory .svg-node").forEach((n) => {
+      n.addEventListener("click", () => {
+        const key = n.dataset.tnode;
+        if (THEORY_TRACES[key]) renderTheoryTrace(key);
+        else if (key === "B1") renderTheoryTrace("P1");
+        else renderTheoryTrace("all");
+      });
+    });
+    renderTheoryTrace("all");
+
+    // =========================================================================
+    // 5. TABLE 2: INTERACTIVE AXIAL & OPEN CODE TABLE
+    // =========================================================================
+    function renderAxialTable(filter) {
+      const tbody = document.getElementById("axial-tbody");
+      const rows = AXIAL_DATA.filter((d) =>
+        filter === "all" ? true : filter === "substantive" ? d.substantive : !d.substantive
+      );
+      tbody.innerHTML = rows
+        .map((d) => {
+          const codeButtons = d.codes
+            .map((cid) => {
+              const info = OPEN_CODE_DEFS[cid];
+              return `<button type="button" class="open-code-btn" data-code="${esc(cid)}">${esc(cid)}</button><span style="color:var(--ink-faint); font-size:11px;"> (${info.n})</span>`;
+            })
+            .join("; ");
+          return `
+            <tr>
+              <td>
+                <span class="ax-code-tag ${d.accent ? "accent" : ""}">${esc(d.id)}</span>
+                <span class="role-sub">${esc(d.role)}</span>
+              </td>
+              <td><strong>${esc(d.name)}</strong></td>
+              <td class="num">${d.reach} <span style="color:var(--ink-faint);">(${d.pct})</span></td>
+              <td class="num">${d.z}</td>
+              <td>${codeButtons}</td>
+              <td>${esc(d.spectra)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      tbody.querySelectorAll(".open-code-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cid = btn.dataset.code;
+          const info = OPEN_CODE_DEFS[cid];
+          tbody.querySelectorAll(".open-code-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("code-def-readout").innerHTML =
+            `<strong style="color:var(--ink); font-family:var(--mono); font-size:12px;">${esc(cid)}</strong> <span style="color:var(--accent); font-weight:600;">(n = ${info.n}, cohesion z = ${info.z.toFixed(2)})</span>: ${esc(info.def)}`;
+        });
+      });
+    }
+
+    document.querySelectorAll("#table-filter .explore-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#table-filter .explore-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        renderAxialTable(btn.dataset.tfilter);
+      });
+    });
+    renderAxialTable("all");
+
+    // =========================================================================
+    // 6. FOOTNOTES RENDERING + TUFTE HOVER POPOVER
+    // =========================================================================
+    const fnListEl = document.getElementById("fn-list");
+    fnListEl.innerHTML = FOOTNOTES.map(
+      (f) => `
+      <li id="fn-${f.n}">
+        <span class="fn-num">${f.n}.</span>
+        <strong>${esc(f.author)}</strong> (#${f.id}, ${esc(f.role)}): <code>${esc(f.codes)}</code>.
+        <a href="https://news.ycombinator.com/item?id=${f.id}" target="_blank" rel="noopener noreferrer">news.ycombinator.com/item?id=${f.id}</a>
+      </li>`
+    ).join("");
+
+    const popover = document.getElementById("fn-popover");
+    let popTimer = null;
+
+    function showPopover(anchor) {
+      const idx = Number(anchor.dataset.fn);
+      const f = FOOTNOTES[idx];
+      if (!f) return;
+      popover.innerHTML = `
+        <div class="pop-top">
+          <span class="pop-author">${esc(f.author)} · HN #${f.id}</span>
+          <span class="pop-case">${esc(f.role)}</span>
+        </div>
+        <div class="pop-codes">${esc(f.codes)}</div>
+        <a href="https://news.ycombinator.com/item?id=${f.id}" target="_blank" rel="noopener noreferrer">Open original comment on Hacker News &nearr;</a>
+      `;
+      popover.style.display = "block";
+      const rect = anchor.getBoundingClientRect();
+      const pw = popover.offsetWidth || 340;
+      const ph = popover.offsetHeight || 100;
+      let left = rect.left + rect.width / 2 - pw / 2;
+      left = Math.max(12, Math.min(window.innerWidth - pw - 12, left));
+      let top = rect.bottom + 8;
+      if (top + ph > window.innerHeight - 12) top = rect.top - ph - 8;
+      popover.style.left = `${left}px`;
+      popover.style.top = `${Math.max(12, top)}px`;
+    }
+
+    document.querySelectorAll("sup.fn-ref a").forEach((a) => {
+      a.addEventListener("mouseenter", () => {
+        clearTimeout(popTimer);
+        showPopover(a);
+      });
+      a.addEventListener("mouseleave", () => {
+        popTimer = setTimeout(() => { popover.style.display = "none"; }, 220);
+      });
+      a.addEventListener("focus", () => showPopover(a));
+      a.addEventListener("blur", () => {
+        popTimer = setTimeout(() => { popover.style.display = "none"; }, 220);
+      });
+    });
+
+    popover.addEventListener("mouseenter", () => clearTimeout(popTimer));
+    popover.addEventListener("mouseleave", () => { popover.style.display = "none"; });
+
+    // =========================================================================
+    // 7. FIGURE LIGHTBOX + READING PROGRESS + SCROLLSPY TOC
+    // =========================================================================
+    const lb = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lightbox-img");
+    const lbCap = document.getElementById("lightbox-caption");
+
+    document.querySelectorAll("figure.data-fig img").forEach((img) => {
+      img.addEventListener("click", () => {
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        const cap = img.closest("figure").querySelector("figcaption");
+        lbCap.textContent = cap ? cap.textContent.replace("Click image to enlarge.", "").trim() : img.alt;
+        lb.classList.add("open");
+      });
+    });
+
+    lb.addEventListener("click", () => lb.classList.remove("open"));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") lb.classList.remove("open");
+    });
+
+    const progressEl = document.getElementById("reading-progress");
+    const tocLinks = Array.from(document.querySelectorAll(".margin-toc a"));
+    const tocTargets = tocLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+
+    function onScroll() {
+      const scrollTop = window.scrollY;
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      progressEl.style.width = `${docH > 0 ? Math.min(100, (scrollTop / docH) * 100) : 0}%`;
+
+      let current = tocTargets[0];
+      for (const sec of tocTargets) {
+        if (sec.getBoundingClientRect().top <= 140) current = sec;
+      }
+      if (current) {
+        tocLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + current.id));
+      }
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  </script>
+</body>
+</html>
