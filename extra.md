@@ -15,3 +15,4 @@
 - [TMG UROP Proposal Writeup Guide](./tmg-urop/official-proposal-writeup-guide-IAP.md)
 - [Trip Reports: 2026 CVPR](./trip-reports/2026-cvpr/)
 - [WebGL2 Shaders](./webgl2-shaders/monochromatic)
+- [Why "I Am Exhausted"](./why-i-am-exhausted/)
