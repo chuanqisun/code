@@ -60,6 +60,7 @@
 
 ## Experiments Feed
 
+- [Warp TTS](https://chuanqisun.github.io/warp-tts/) scrubing neural speech engine #nlp#demo
 - [Continuous UI](./continuous-ui/) continous UI #demo#interaction#mediapipe
 - [Bench](https://github.com/chuanqisun/bench) benchmarks for LLM providers #benchmark#reference
 - [Papershop](https://chuanqisun.github.io/papershop/) paper based pixel art sandbox #cv#sketch
