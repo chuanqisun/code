@@ -207,14 +207,8 @@
     <p id="error" class="error"></p>
 
     <script type="module">
-      import {
-        SpeechEngine as SttEngine,
-        WorkerClient as SttWorkerClient,
-        MicrophoneCapture,
-        downloadModel,
-        MODEL_BYTE_LENGTH,
-      } from "https://esm.sh/warp-stt@0.2.0";
-      import { SpeechEngine as TtsEngine, AudioPlayer } from "https://esm.sh/warp-tts@0.1.1";
+      import { Transcriber, WorkerTranscriber, Microphone, modelCache } from "https://esm.sh/warp-stt@0.3.0";
+      import { Synthesizer, Speaker } from "https://esm.sh/warp-tts@0.2.0";
 
       const toggleBtn = document.getElementById("toggle");
       const clearBtn = document.getElementById("clear");
@@ -229,19 +223,15 @@
 
       let stt = null;
       let tts = null;
-      let player = null;
       let mic = null;
-      let sttSession = null;
-      let ttsStream = null;
+      let speaker = null;
+      let ttsSession = null;
+      let sttTask = null;
 
       let running = false;
       let paused = false;
       let speaking = false;
-      let sttInFlight = 0;
-      let streamGen = 0;
       let lastUiMode = "";
-
-      let archivedText = "";
       let currentCommitted = "";
 
       let idleFlushTimer = null;
@@ -253,8 +243,7 @@
       }
 
       function renderTranscript(committed, pending) {
-        const full = archivedText && committed ? `${archivedText} ${committed}` : archivedText || committed;
-        if (!full && !pending) {
+        if (!committed && !pending) {
           transcriptEl.textContent = "";
           clearBtn.hidden = true;
           return;
@@ -262,8 +251,8 @@
         if (committedSpan.parentNode !== transcriptEl) {
           transcriptEl.replaceChildren(committedSpan, pendingSpan);
         }
-        committedSpan.textContent = full;
-        pendingSpan.textContent = pending ? (full ? ` ${pending}` : pending) : "";
+        committedSpan.textContent = committed;
+        pendingSpan.textContent = pending ? (committed ? ` ${pending}` : pending) : "";
         transcriptEl.scrollTop = transcriptEl.scrollHeight;
         clearBtn.hidden = running;
       }
@@ -311,14 +300,14 @@
         }
       }
 
-      function openTtsStream() {
-        ttsStream?.close();
+      function openTtsSession() {
+        ttsSession?.dispose();
         // minWords: 3 + targetBufferMs: 500 keeps a smooth playback cushion across STT's 250-800 ms hops.
-        ttsStream = tts.createStream({
+        ttsSession = tts.createSession({
           minWords: 3,
-          onCancel: () => player.stop(),
+          onCancel: () => speaker.stop(),
         });
-        void player.play(ttsStream, { targetBufferMs: 500 }).catch((err) => {
+        void speaker.play(ttsSession, { targetBufferMs: 500 }).catch((err) => {
           if (running && !paused) setError(err);
         });
       }
@@ -326,46 +315,34 @@
       function pauseForBackground() {
         if (!running || paused) return;
         paused = true;
-        streamGen++;
-        sttInFlight = 0;
         speaking = false;
         clearTimers();
 
-        if (currentCommitted) {
-          archivedText = archivedText ? `${archivedText} ${currentCommitted}` : currentCommitted;
-          currentCommitted = "";
-        }
-        renderTranscript("", "");
+        mic?.setMuted(true);
+        renderTranscript(currentCommitted, "");
 
-        // Drop all pending TTS text/audio and reset STT so nothing builds up while away.
-        const activeStream = ttsStream;
-        ttsStream = null;
-        activeStream?.close();
-        player?.stop();
-        tts?.cancel();
-
-        if (sttSession) void Promise.resolve(sttSession.reset()).catch(() => {});
+        // Drop pending TTS audio/text while keeping the mic stream and iOS audio routing warm.
+        const activeSession = ttsSession;
+        ttsSession = null;
+        activeSession?.dispose();
         syncStatusUi();
       }
 
       function scheduleResume() {
         if (!running || !paused || document.hidden || !document.hasFocus()) return;
         if (resumeTimer !== null) clearTimeout(resumeTimer);
-        // Wait briefly so any queued background AudioWorklet chunks drain and are discarded before resuming.
         resumeTimer = setTimeout(async () => {
           resumeTimer = null;
           if (!running || !paused || document.hidden || !document.hasFocus()) return;
-          const myGen = ++streamGen;
           try {
-            await player.unlock();
-            if (sttSession) await sttSession.reset();
+            await speaker.unlock();
           } catch {
             // ignore resume errors; user can Stop/Start if needed
           }
-          if (!running || myGen !== streamGen || document.hidden || !document.hasFocus()) return;
-          sttInFlight = 0;
-          openTtsStream();
+          if (!running || !paused || document.hidden || !document.hasFocus()) return;
+          openTtsSession();
           paused = false;
+          mic?.setMuted(false);
           syncStatusUi();
         }, 150);
       }
@@ -382,27 +359,31 @@
 
       async function init() {
         try {
-          const [modelBytes, ttsEngine] = await Promise.all([
-            downloadModel({
+          const [model, ttsEngine] = await Promise.all([
+            modelCache.download({
               onProgress: ({ loaded, total }) => {
-                const denom = total || MODEL_BYTE_LENGTH;
+                const denom = total || modelCache.byteLength;
                 const pct = Math.min(100, Math.round((loaded / denom) * 100));
                 statusText.textContent = `Loading STT model… ${pct}%`;
               },
             }),
-            TtsEngine.create(),
+            Synthesizer.create(),
           ]);
 
           statusText.textContent = "Unpacking STT model…";
-          // Run STT in a dedicated Web Worker so inference never stalls main-thread AudioPlayer pulls.
+          // Run STT in a dedicated Web Worker so inference never stalls main-thread Speaker pulls.
           try {
-            stt = await SttWorkerClient.create({ modelBytes });
+            stt = await WorkerTranscriber.create({ model });
           } catch {
-            stt = await SttEngine.create({ modelBytes });
+            stt = await Transcriber.create({ model });
           }
           tts = ttsEngine;
 
-          player = new AudioPlayer({
+          const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+          const audioContext = new AudioCtx();
+          mic = new Microphone({ audioContext });
+          speaker = new Speaker({
+            audioContext,
             onStateChange: ({ playing }) => {
               if (!running || paused) return;
               if (playing) {
@@ -437,71 +418,52 @@
         setError("");
         toggleBtn.disabled = true;
 
-        // Unlock Web Audio and request microphone synchronously inside the click gesture.
-        const unlockPromise = player.unlock();
-        const nextMic = new MicrophoneCapture();
+        // Bypass the iPhone silent switch before mic opens without conflicting with capture.
+        if ("audioSession" in navigator) navigator.audioSession.type = "play-and-record";
 
         try {
-          await Promise.all([
-            unlockPromise,
-            nextMic.start({
-              constraints: {
-                echoCancellation: false,
-                noiseSuppression: false,
-                autoGainControl: false,
-              },
-              onLevel: updateMicLevel,
-              onChunk: (pcm16k) => {
-                // Drop chunks while paused/hidden or if worker already has 2 chunks in flight.
-                if (!running || paused || document.hidden || !sttSession || sttInFlight >= 2) return;
-                const myGen = streamGen;
-                sttInFlight++;
-                void Promise.resolve(sttSession.push(pcm16k))
-                  .catch(() => {})
-                  .finally(() => {
-                    if (myGen === streamGen) sttInFlight = Math.max(0, sttInFlight - 1);
-                  });
-              },
-            }),
-          ]);
+          await Promise.all([speaker.unlock(), mic.start({ onLevel: updateMicLevel })]);
         } catch (err) {
-          await nextMic.stop().catch(() => {});
+          await mic.stop().catch(() => {});
+          if ("audioSession" in navigator) navigator.audioSession.type = "auto";
           setError(err);
           toggleBtn.disabled = false;
           return;
         }
 
-        mic = nextMic;
         running = true;
         paused = false;
         speaking = false;
-        sttInFlight = 0;
-        streamGen++;
-        archivedText = "";
         currentCommitted = "";
         renderTranscript("", "");
 
-        openTtsStream();
+        openTtsSession();
 
-        sttSession = stt.createSession({
-          mode: "full-duplex",
-          preset: "speed",
-          language: "en",
-          onUpdate: (u) => {
-            if (!running || paused || !ttsStream) return;
-            currentCommitted = u.committed;
-            renderTranscript(u.committed, u.pending);
-            if (u.committedDelta) {
-              ttsStream.push(`${u.committedDelta} `);
-              // Flush short utterances after a real pause so 1-2 word phrases still play.
-              if (idleFlushTimer !== null) clearTimeout(idleFlushTimer);
-              idleFlushTimer = setTimeout(() => {
-                idleFlushTimer = null;
-                if (running && !paused) ttsStream?.flush();
-              }, 900);
+        sttTask = (async () => {
+          try {
+            for await (const u of stt.stream(mic, { mode: "full-duplex", preset: "speed", language: "en" })) {
+              if (u.isFinal) {
+                currentCommitted = u.committed;
+                renderTranscript(u.committed, "");
+                break;
+              }
+              if (!running || paused || !ttsSession) continue;
+              currentCommitted = u.committed;
+              renderTranscript(u.committed, u.pending);
+              if (u.committedDelta) {
+                ttsSession.push(`${u.committedDelta} `);
+                // Flush short utterances after a real pause so 1-2 word phrases still play.
+                if (idleFlushTimer !== null) clearTimeout(idleFlushTimer);
+                idleFlushTimer = setTimeout(() => {
+                  idleFlushTimer = null;
+                  if (running && !paused) ttsSession?.flush();
+                }, 900);
+              }
             }
-          },
-        });
+          } catch (err) {
+            if (running) setError(err);
+          }
+        })();
 
         toggleBtn.textContent = "Stop";
         toggleBtn.disabled = false;
@@ -514,30 +476,18 @@
         running = false;
         paused = false;
         speaking = false;
-        sttInFlight = 0;
-        streamGen++;
         clearTimers();
 
         // Silence TTS first so finalizing STT does not enqueue more audio.
-        const activeStream = ttsStream;
-        ttsStream = null;
-        activeStream?.close();
-        player?.stop();
-        tts?.cancel();
+        const activeSession = ttsSession;
+        ttsSession = null;
+        activeSession?.dispose();
 
-        const activeMic = mic;
-        mic = null;
-        if (activeMic) await activeMic.stop().catch(() => {});
-
-        const activeSession = sttSession;
-        sttSession = null;
-        if (activeSession) {
-          try {
-            const final = await activeSession.finalize();
-            currentCommitted = final.committed;
-            renderTranscript(final.committed, "");
-          } catch {}
-        }
+        await mic?.stop().catch(() => {});
+        const activeTask = sttTask;
+        sttTask = null;
+        if (activeTask) await activeTask.catch(() => {});
+        if ("audioSession" in navigator) navigator.audioSession.type = "auto";
 
         toggleBtn.textContent = "Start";
         toggleBtn.disabled = false;
@@ -552,7 +502,6 @@
 
       clearBtn.addEventListener("click", () => {
         if (running) return;
-        archivedText = "";
         currentCommitted = "";
         renderTranscript("", "");
       });
