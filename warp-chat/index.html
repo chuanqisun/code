@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛸</text></svg>" />
     <title>Warp Voice Chat</title>
@@ -45,7 +45,10 @@
       html,
       body {
         height: 100%;
+        height: 100dvh;
         margin: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
         background: var(--canvas);
         color: var(--fg);
         font:
@@ -69,24 +72,15 @@
         max-width: 580px;
         height: 100%;
         max-height: 860px;
+        min-height: 0;
         background: var(--bg);
         border: 1px solid var(--border);
         border-radius: 14px;
         box-shadow: var(--shadow);
         overflow: hidden;
       }
-      @media (max-width: 600px) {
-        body {
-          padding: 0;
-        }
-        .app {
-          max-height: none;
-          border: 0;
-          border-radius: 0;
-          box-shadow: none;
-        }
-      }
       header {
+        flex: none;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -107,7 +101,7 @@
       }
       .key-input {
         width: 190px;
-        height: 30px;
+        height: 32px;
         padding: 0 10px;
         border: 1px solid var(--border);
         border-radius: 6px;
@@ -123,13 +117,14 @@
         color: var(--muted);
         font: 500 12px/1 inherit;
         cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
       }
       .key-btn {
-        height: 30px;
+        height: 32px;
         padding: 0 10px;
       }
       .rate-btn {
-        height: 24px;
+        height: 26px;
         min-width: 42px;
         padding: 0 8px;
         font-variant-numeric: tabular-nums;
@@ -140,9 +135,12 @@
         border-color: var(--muted);
       }
       .log {
-        flex: 1;
+        flex: 1 1 0%;
         min-height: 0;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+        touch-action: pan-y;
         scrollbar-gutter: stable;
         scrollbar-width: thin;
         scrollbar-color: var(--scroll-thumb) transparent;
@@ -201,7 +199,8 @@
         word-wrap: break-word;
       }
       .footer {
-        padding: 14px 22px 20px;
+        flex: none;
+        padding: 14px 22px calc(18px + env(safe-area-inset-bottom));
         border-top: 1px solid var(--border);
         display: flex;
         flex-direction: column;
@@ -212,7 +211,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        min-height: 20px;
+        min-height: 22px;
         font-size: 13px;
         color: var(--muted);
       }
@@ -228,8 +227,8 @@
         border-radius: 50%;
         background: var(--border);
         transition:
-          background 120ms ease,
-          transform 80ms ease;
+          background 90ms ease,
+          transform 60ms ease;
       }
       .dot.recording {
         background: var(--rec);
@@ -244,20 +243,19 @@
       }
       #talk {
         width: 100%;
-        height: 54px;
+        height: 56px;
         border: 1px solid var(--btn-bg);
-        border-radius: 10px;
+        border-radius: 12px;
         background: var(--btn-bg);
         color: var(--btn-fg);
-        font: 600 15px/1 inherit;
+        font: 600 16px/1 inherit;
         cursor: pointer;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
         touch-action: none;
-        transition:
-          background 100ms ease,
-          border-color 100ms ease,
-          transform 80ms ease;
+        transition: transform 50ms ease;
       }
       #talk:disabled {
         opacity: 0.4;
@@ -267,7 +265,31 @@
         background: var(--rec);
         border-color: var(--rec);
         color: #fff;
-        transform: scale(0.99);
+        transform: scale(0.985);
+      }
+      @media (max-width: 600px) {
+        body {
+          padding: 0;
+        }
+        .app {
+          max-height: none;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+        header {
+          padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+        }
+        .log {
+          padding: 16px;
+        }
+        .footer {
+          padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+        }
+        .key-input {
+          width: 160px;
+          font-size: 16px;
+        }
       }
     </style>
   </head>
@@ -276,7 +298,25 @@
       <header>
         <h1>warp chat</h1>
         <div class="key-area">
-          <input id="key-input" class="key-input" type="password" placeholder="Baseten API key" autocomplete="off" spellcheck="false" />
+          <input
+            id="key-input"
+            class="key-input"
+            type="password"
+            name="api-token"
+            placeholder="Baseten API key"
+            autocomplete="one-time-code"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-autocomplete="none"
+            data-1p-ignore
+            data-lpignore="true"
+            data-bwignore="true"
+            data-protonpass-ignore="true"
+            data-form-type="other"
+            data-keeper-ignore="true"
+            readonly
+          />
           <button id="key-save" class="key-btn" type="button">Save</button>
           <button id="key-toggle" class="key-btn" type="button" hidden>API key ✓</button>
         </div>
@@ -297,8 +337,8 @@
     </div>
 
     <script type="module">
-      import { Transcriber, WorkerTranscriber, Microphone, modelCache } from "https://esm.sh/warp-stt@0.3.1";
-      import { Synthesizer, Speaker } from "https://esm.sh/warp-tts@0.2.1";
+      import { Transcriber, WorkerTranscriber, Microphone, modelCache } from "https://esm.sh/warp-stt@latest";
+      import { Synthesizer, Speaker } from "https://esm.sh/warp-tts@latest";
 
       const BASETEN_URL = "https://inference.baseten.co/v1/chat/completions";
       const MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast";
@@ -325,23 +365,27 @@
       let rateIdx = 0;
 
       let stt = null;
+      let sttSession = null;
       let tts = null;
       let audioCtx = null;
       let speaker = null;
       let mic = null;
       let micStart = null;
-      let sttTask = null;
       let activeAbort = null;
       let activeTimeline = null;
 
       let turnGen = 0;
       let holding = false;
+      let chunkCount = 0;
       let activePointerId = null;
       let spaceHeld = false;
 
-      // ---- API key (localStorage only) ----
+      // ---- API key (localStorage only, password-manager proof) ----
 
       const getApiKey = () => (localStorage.getItem(STORAGE_KEY) || "").trim();
+      const unlockKeyInput = () => {
+        keyInput.readOnly = false;
+      };
 
       function syncKeyUi(editing = false) {
         const showForm = editing || !getApiKey();
@@ -356,16 +400,26 @@
         else localStorage.removeItem(STORAGE_KEY);
         setError("");
         syncKeyUi(false);
+        keyInput.readOnly = true;
         keyInput.blur();
       }
 
+      keyInput.addEventListener("pointerdown", unlockKeyInput);
+      keyInput.addEventListener("focus", unlockKeyInput);
+      keyInput.addEventListener("blur", () => {
+        keyInput.readOnly = true;
+      });
       keySave.addEventListener("click", saveKey);
       keyInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") saveKey();
-        if (e.key === "Escape" && getApiKey()) syncKeyUi(false);
+        if (e.key === "Escape" && getApiKey()) {
+          syncKeyUi(false);
+          keyInput.blur();
+        }
       });
       keyToggle.addEventListener("click", () => {
         syncKeyUi(true);
+        unlockKeyInput();
         keyInput.focus();
         keyInput.select();
       });
@@ -388,7 +442,7 @@
       function setStatus(label, mode = "idle", rms = 0) {
         statusEl.textContent = label;
         dotEl.className = mode === "idle" ? "dot" : `dot ${mode}`;
-        dotEl.style.transform = mode === "recording" ? `scale(${(1 + Math.min(0.9, rms * 10)).toFixed(2)})` : "";
+        dotEl.style.transform = mode === "recording" ? `scale(${(1 + Math.min(0.9, rms * 14)).toFixed(2)})` : "";
       }
 
       function appendLog(role, text) {
@@ -408,14 +462,16 @@
         body.textContent = text;
         wrap.append(label, body);
         logEl.appendChild(wrap);
-        logEl.scrollTop = logEl.scrollHeight;
+        requestAnimationFrame(() => {
+          logEl.scrollTop = logEl.scrollHeight;
+        });
         return latencyEl;
       }
 
-      // ---- Audio lifecycle & cancellation ----
+      // ---- Shared audio lifecycle (kept warm between turns, torn down on background) ----
 
       function ensureAudio() {
-        // Must run synchronously inside a user gesture for iOS Safari autoplay and silent-switch bypass.
+        // Runs synchronously inside the first tap gesture for iOS autoplay and silent-switch bypass.
         if ("audioSession" in navigator) navigator.audioSession.type = "play-and-record";
         if (!audioCtx || audioCtx.state === "closed") {
           const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -433,10 +489,8 @@
         activeTimeline = null;
         speaker?.stop();
         tts?.cancel();
-        sttTask = null;
-        const m = mic;
-        mic = null;
-        if (m) void m.stop().catch(() => {});
+        mic?.setMuted(true);
+        void sttSession?.reset();
       }
 
       function resetHoldUi() {
@@ -450,6 +504,10 @@
       function teardownAudio() {
         resetHoldUi();
         cancelTurn();
+        const m = mic;
+        mic = null;
+        micStart = null;
+        void m?.stop().catch(() => {});
         const sp = speaker;
         speaker = null;
         void sp?.dispose().catch(() => {});
@@ -460,51 +518,66 @@
         if (stt && tts) setStatus("Ready");
       }
 
-      // ---- Hold to speak (half-duplex STT) -> release to send (LLM -> WSOLA TTS) ----
+      // ---- Hold to speak (0 ms warm unmute) -> release to send (LLM -> WSOLA TTS) ----
 
       function beginHold() {
-        if (!stt || !tts || holding) return;
+        if (!sttSession || !tts || holding) return;
         if (!getApiKey()) {
           setError("Enter your Baseten API key first.");
           syncKeyUi(true);
+          unlockKeyInput();
           keyInput.focus();
           return;
         }
 
-        setError("");
-        cancelTurn();
-        ensureAudio();
-
-        const myGen = turnGen;
+        // Immediate frame-0 visual and tactile response.
         holding = true;
+        chunkCount = 0;
         talkBtn.classList.add("holding");
         talkBtn.textContent = "Release to send";
+        setError("");
         setStatus("Listening…", "recording");
+        navigator.vibrate?.(10);
 
-        const nextMic = new Microphone({ audioContext: audioCtx });
-        micStart = nextMic
-          .start({
-            onLevel: (rms) => holding && myGen === turnGen && setStatus("Listening…", "recording", rms),
-          })
-          .then(() => {
-            if (!holding || myGen !== turnGen) return nextMic.stop().catch(() => {});
-            mic = nextMic;
-            sttTask = (async () => {
-              let final = null;
-              for await (const u of stt.stream(nextMic, { mode: "half-duplex", language: "en" })) {
-                final = u;
+        cancelTurn();
+        ensureAudio();
+        const myGen = turnGen;
+
+        if (mic?.active) {
+          mic.setMuted(false);
+          return;
+        }
+
+        if (!micStart) {
+          const nextMic = new Microphone({ audioContext: audioCtx });
+          micStart = nextMic
+            .start({
+              constraints: { echoCancellation: false, noiseSuppression: false },
+              onLevel: (rms) => {
+                if (holding) setStatus("Listening…", "recording", rms);
+              },
+              onChunk: (pcm16k) => {
+                if (!holding || !sttSession) return;
+                chunkCount++;
+                void sttSession.push(pcm16k);
+              },
+            })
+            .then(() => {
+              micStart = null;
+              if (!audioCtx || audioCtx.state === "closed") return nextMic.stop().catch(() => {});
+              mic = nextMic;
+              if (!holding) nextMic.setMuted(true);
+            })
+            .catch((err) => {
+              micStart = null;
+              void nextMic.stop().catch(() => {});
+              if (myGen === turnGen) {
+                resetHoldUi();
+                setStatus("Ready");
+                setError(err);
               }
-              return final?.committed.trim() ?? "";
-            })();
-          })
-          .catch((err) => {
-            void nextMic.stop().catch(() => {});
-            if (myGen === turnGen) {
-              resetHoldUi();
-              setStatus("Ready");
-              setError(err);
-            }
-          });
+            });
+        }
       }
 
       async function endHold(cancelled = false) {
@@ -515,27 +588,30 @@
         talkBtn.classList.remove("holding");
         talkBtn.textContent = "Hold to talk";
 
-        const pendingStart = micStart;
-        micStart = null;
-        if (pendingStart) await pendingStart;
+        // Mute immediately on release so finalize() starts with zero stop-track latency.
+        mic?.setMuted(true);
+        if (micStart) {
+          await micStart;
+          mic?.setMuted(true);
+        }
 
-        const activeMic = mic;
-        mic = null;
-        if (activeMic) await activeMic.stop().catch(() => {});
-
-        const task = sttTask;
-        sttTask = null;
-        if (cancelled || myGen !== turnGen || !task) {
-          await task?.catch(() => {});
+        if (cancelled || myGen !== turnGen || !sttSession || chunkCount === 0) {
+          void sttSession?.reset();
           if (myGen === turnGen) setStatus("Ready");
           return;
         }
 
         setStatus("Transcribing…");
-        const transcript = await task.catch((err) => {
+        let transcript = "";
+        try {
+          const final = await sttSession.finalize();
+          transcript = final.committed.trim();
+        } catch (err) {
           if (myGen === turnGen) setError(err);
-          return "";
-        });
+        } finally {
+          void sttSession.reset();
+        }
+
         if (myGen !== turnGen || !transcript) {
           if (myGen === turnGen) setStatus("Ready");
           return;
@@ -606,6 +682,7 @@
             const detail = (await res.text().catch(() => "")).slice(0, 160);
             if (res.status === 401 || res.status === 403) {
               syncKeyUi(true);
+              unlockKeyInput();
               keyInput.focus();
             }
             throw new Error(`Baseten HTTP ${res.status}${detail ? `: ${detail}` : ""}`);
@@ -642,7 +719,11 @@
         }
       }
 
-      // ---- Hold-to-talk input & page lifecycle bindings ----
+      // ---- Snappy touch, pointer, keyboard, and lifecycle bindings ----
+
+      // Suppress iOS long-press callout, selection loupe, and gesture disambiguator delay.
+      talkBtn.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+      talkBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 
       talkBtn.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -668,7 +749,6 @@
         activePointerId = null;
         void endHold(false);
       });
-      talkBtn.addEventListener("contextmenu", (e) => e.preventDefault());
 
       window.addEventListener("keydown", (e) => {
         if (e.code !== "Space" || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -713,6 +793,7 @@
         } catch {
           stt = await Transcriber.create({ model });
         }
+        sttSession = stt.createSession({ mode: "half-duplex", language: "en" });
         tts = ttsEngine;
 
         talkBtn.textContent = "Hold to talk";
