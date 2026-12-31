@@ -60,6 +60,7 @@
 
 ## Experiments Feed
 
+- [Warp Chat](./warp-chat/) insanely fast chat experience #llm#nlp
 - [Warp STT](https://chuanqisun.github.io/warp-stt/) neural speech recognizer in 16mb #nlp#demo#library
 - [Warp TTS](https://chuanqisun.github.io/warp-tts/) scrubing neural speech engine #nlp#demo#library
 - [Continuous UI](./continuous-ui/) continous UI #demo#interaction#mediapipe
