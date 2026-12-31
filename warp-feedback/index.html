@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Warp Feedback</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #111111;
+        --muted: #737373;
+        --border: #e5e5e5;
+        --btn-bg: #111111;
+        --btn-fg: #ffffff;
+        --live: #ef4444;
+        --speak: #2563eb;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0a0a;
+          --fg: #f5f5f5;
+          --muted: #8a8a8a;
+          --border: #262626;
+          --btn-bg: #f5f5f5;
+          --btn-fg: #0a0a0a;
+          --live: #f87171;
+          --speak: #60a5fa;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 64px auto;
+        max-width: 560px;
+        padding: 0 20px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          15px/1.6 system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      header {
+        margin-bottom: 24px;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .sub {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      button {
+        height: 36px;
+        padding: 0 16px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: transparent;
+        color: inherit;
+        font:
+          500 13px/1 system-ui,
+          -apple-system,
+          sans-serif;
+        cursor: pointer;
+      }
+
+      button.primary {
+        border-color: var(--btn-bg);
+        background: var(--btn-bg);
+        color: var(--btn-fg);
+        font-weight: 600;
+      }
+
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
+        min-width: 0;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--border);
+        flex: none;
+        transition:
+          background 160ms ease,
+          transform 100ms ease;
+      }
+
+      .dot.listening {
+        background: var(--live);
+      }
+
+      .dot.speaking {
+        background: var(--speak);
+      }
+
+      .transcript {
+        min-height: 160px;
+        max-height: 55vh;
+        overflow-y: auto;
+        padding: 16px 0;
+        border-top: 1px solid var(--border);
+        font-size: 18px;
+        line-height: 1.65;
+        word-wrap: break-word;
+      }
+
+      .transcript:empty::before {
+        content: attr(data-placeholder);
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .pending {
+        color: var(--muted);
+      }
+
+      .error {
+        margin-top: 12px;
+        font-size: 13px;
+        color: var(--live);
+      }
+
+      .error:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>warp feedback</h1>
+      <p class="sub">mic → warp-stt → warp-tts → speaker</p>
+    </header>
+
+    <div class="controls">
+      <button id="toggle" class="primary" disabled>Loading…</button>
+      <button id="clear" hidden>Clear</button>
+      <span class="status">
+        <span id="dot" class="dot"></span>
+        <span id="status-text">Initializing engines…</span>
+      </span>
+    </div>
+
+    <div
+      id="transcript"
+      class="transcript"
+      data-placeholder="Click Start and speak continuously — speech streams live from mic through warp-stt into warp-tts."
+    ></div>
+    <p id="error" class="error"></p>
+
+    <script type="module">
+      import {
+        SpeechEngine as SttEngine,
+        WorkerClient as SttWorkerClient,
+        MicrophoneCapture,
+        downloadModel,
+        MODEL_BYTE_LENGTH,
+      } from "https://esm.sh/warp-stt@0.1.2";
+      import { SpeechEngine as TtsEngine, AudioPlayer } from "https://esm.sh/warp-tts@0.1.0";
+
+      const toggleBtn = document.getElementById("toggle");
+      const clearBtn = document.getElementById("clear");
+      const dot = document.getElementById("dot");
+      const statusText = document.getElementById("status-text");
+      const transcriptEl = document.getElementById("transcript");
+      const errorEl = document.getElementById("error");
+
+      const committedSpan = document.createElement("span");
+      const pendingSpan = document.createElement("span");
+      pendingSpan.className = "pending";
+
+      let stt = null;
+      let tts = null;
+      let player = null;
+      let mic = null;
+      let sttSession = null;
+      let ttsStream = null;
+
+      let running = false;
+      let paused = false;
+      let speaking = false;
+      let sttInFlight = 0;
+      let streamGen = 0;
+      let lastUiMode = "";
+
+      let archivedText = "";
+      let currentCommitted = "";
+
+      let idleFlushTimer = null;
+      let speakingOffTimer = null;
+      let resumeTimer = null;
+
+      function setError(err) {
+        errorEl.textContent = err ? (err instanceof Error ? err.message : String(err)) : "";
+      }
+
+      function renderTranscript(committed, pending) {
+        const full = archivedText && committed ? `${archivedText} ${committed}` : archivedText || committed;
+        if (!full && !pending) {
+          transcriptEl.textContent = "";
+          clearBtn.hidden = true;
+          return;
+        }
+        if (committedSpan.parentNode !== transcriptEl) {
+          transcriptEl.replaceChildren(committedSpan, pendingSpan);
+        }
+        committedSpan.textContent = full;
+        pendingSpan.textContent = pending ? (full ? ` ${pending}` : pending) : "";
+        transcriptEl.scrollTop = transcriptEl.scrollHeight;
+        clearBtn.hidden = running;
+      }
+
+      function syncStatusUi() {
+        const mode = !running ? "idle" : paused ? "paused" : speaking ? "speaking" : "listening";
+        if (mode === lastUiMode) return;
+        lastUiMode = mode;
+
+        if (mode === "idle") {
+          dot.className = "dot";
+          dot.style.transform = "";
+          statusText.textContent = "Ready";
+        } else if (mode === "paused") {
+          dot.className = "dot";
+          dot.style.transform = "";
+          statusText.textContent = "Paused";
+        } else if (mode === "speaking") {
+          dot.className = "dot speaking";
+          statusText.textContent = "Streaming…";
+        } else {
+          dot.className = "dot listening";
+          statusText.textContent = "Listening…";
+        }
+      }
+
+      function updateMicLevel(rms) {
+        if (!running || paused) return;
+        const scale = 1 + Math.min(0.8, rms * 8);
+        dot.style.transform = `scale(${scale.toFixed(2)})`;
+      }
+
+      function clearTimers() {
+        if (idleFlushTimer !== null) {
+          clearTimeout(idleFlushTimer);
+          idleFlushTimer = null;
+        }
+        if (speakingOffTimer !== null) {
+          clearTimeout(speakingOffTimer);
+          speakingOffTimer = null;
+        }
+        if (resumeTimer !== null) {
+          clearTimeout(resumeTimer);
+          resumeTimer = null;
+        }
+      }
+
+      function openTtsStream() {
+        ttsStream?.close();
+        // minWords: 3 + targetBufferMs: 500 keeps a smooth playback cushion across STT's 250-800 ms hops.
+        ttsStream = tts.createStream({
+          minWords: 3,
+          onCancel: () => player.stop(),
+        });
+        void player.play(ttsStream, { targetBufferMs: 500 }).catch((err) => {
+          if (running && !paused) setError(err);
+        });
+      }
+
+      function pauseForBackground() {
+        if (!running || paused) return;
+        paused = true;
+        streamGen++;
+        sttInFlight = 0;
+        speaking = false;
+        clearTimers();
+
+        if (currentCommitted) {
+          archivedText = archivedText ? `${archivedText} ${currentCommitted}` : currentCommitted;
+          currentCommitted = "";
+        }
+        renderTranscript("", "");
+
+        // Drop all pending TTS text/audio and reset STT so nothing builds up while away.
+        const activeStream = ttsStream;
+        ttsStream = null;
+        activeStream?.close();
+        player?.stop();
+        tts?.cancel();
+
+        if (sttSession) void Promise.resolve(sttSession.reset()).catch(() => {});
+        syncStatusUi();
+      }
+
+      function scheduleResume() {
+        if (!running || !paused || document.hidden || !document.hasFocus()) return;
+        if (resumeTimer !== null) clearTimeout(resumeTimer);
+        // Wait briefly so any queued background AudioWorklet chunks drain and are discarded before resuming.
+        resumeTimer = setTimeout(async () => {
+          resumeTimer = null;
+          if (!running || !paused || document.hidden || !document.hasFocus()) return;
+          const myGen = ++streamGen;
+          try {
+            await player.unlock();
+            if (sttSession) await sttSession.reset();
+          } catch {
+            // ignore resume errors; user can Stop/Start if needed
+          }
+          if (!running || myGen !== streamGen || document.hidden || !document.hasFocus()) return;
+          sttInFlight = 0;
+          openTtsStream();
+          paused = false;
+          syncStatusUi();
+        }, 150);
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) pauseForBackground();
+        else scheduleResume();
+      });
+      window.addEventListener("blur", pauseForBackground);
+      window.addEventListener("focus", scheduleResume);
+      window.addEventListener("pagehide", () => {
+        if (running) void stopPipeline();
+      });
+
+      async function init() {
+        try {
+          const [modelBytes, ttsEngine] = await Promise.all([
+            downloadModel({
+              onProgress: ({ loaded, total }) => {
+                const denom = total || MODEL_BYTE_LENGTH;
+                const pct = Math.min(100, Math.round((loaded / denom) * 100));
+                statusText.textContent = `Loading STT model… ${pct}%`;
+              },
+            }),
+            TtsEngine.create(),
+          ]);
+
+          statusText.textContent = "Unpacking STT model…";
+          // Run STT in a dedicated Web Worker so inference never stalls main-thread AudioPlayer pulls.
+          try {
+            stt = await SttWorkerClient.create({ modelBytes });
+          } catch {
+            stt = await SttEngine.create({ modelBytes });
+          }
+          tts = ttsEngine;
+
+          player = new AudioPlayer({
+            onStateChange: ({ playing }) => {
+              if (!running || paused) return;
+              if (playing) {
+                if (speakingOffTimer !== null) {
+                  clearTimeout(speakingOffTimer);
+                  speakingOffTimer = null;
+                }
+                speaking = true;
+                syncStatusUi();
+              } else if (speaking && speakingOffTimer === null) {
+                // Debounce brief inter-word pauses so the status indicator stays steady.
+                speakingOffTimer = setTimeout(() => {
+                  speakingOffTimer = null;
+                  speaking = false;
+                  syncStatusUi();
+                }, 400);
+              }
+            },
+          });
+
+          toggleBtn.textContent = "Start";
+          toggleBtn.disabled = false;
+          lastUiMode = "";
+          syncStatusUi();
+        } catch (err) {
+          setError(err);
+          statusText.textContent = "Load failed";
+        }
+      }
+
+      async function startPipeline() {
+        setError("");
+        toggleBtn.disabled = true;
+
+        // Unlock Web Audio and request microphone synchronously inside the click gesture.
+        const unlockPromise = player.unlock();
+        const nextMic = new MicrophoneCapture();
+
+        try {
+          await Promise.all([
+            unlockPromise,
+            nextMic.start({
+              constraints: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false,
+              },
+              onLevel: updateMicLevel,
+              onChunk: (pcm16k) => {
+                // Drop chunks while paused/hidden or if worker already has 2 chunks in flight.
+                if (!running || paused || document.hidden || !sttSession || sttInFlight >= 2) return;
+                const myGen = streamGen;
+                sttInFlight++;
+                void Promise.resolve(sttSession.push(pcm16k))
+                  .catch(() => {})
+                  .finally(() => {
+                    if (myGen === streamGen) sttInFlight = Math.max(0, sttInFlight - 1);
+                  });
+              },
+            }),
+          ]);
+        } catch (err) {
+          await nextMic.stop().catch(() => {});
+          setError(err);
+          toggleBtn.disabled = false;
+          return;
+        }
+
+        mic = nextMic;
+        running = true;
+        paused = false;
+        speaking = false;
+        sttInFlight = 0;
+        streamGen++;
+        archivedText = "";
+        currentCommitted = "";
+        renderTranscript("", "");
+
+        openTtsStream();
+
+        sttSession = stt.createSession({
+          mode: "full-duplex",
+          preset: "speed",
+          language: "en",
+          onUpdate: (u) => {
+            if (!running || paused || !ttsStream) return;
+            currentCommitted = u.committed;
+            renderTranscript(u.committed, u.pending);
+            if (u.committedDelta) {
+              ttsStream.push(`${u.committedDelta} `);
+              // Flush short utterances after a real pause so 1-2 word phrases still play.
+              if (idleFlushTimer !== null) clearTimeout(idleFlushTimer);
+              idleFlushTimer = setTimeout(() => {
+                idleFlushTimer = null;
+                if (running && !paused) ttsStream?.flush();
+              }, 900);
+            }
+          },
+        });
+
+        toggleBtn.textContent = "Stop";
+        toggleBtn.disabled = false;
+        lastUiMode = "";
+        syncStatusUi();
+      }
+
+      async function stopPipeline() {
+        toggleBtn.disabled = true;
+        running = false;
+        paused = false;
+        speaking = false;
+        sttInFlight = 0;
+        streamGen++;
+        clearTimers();
+
+        // Silence TTS first so finalizing STT does not enqueue more audio.
+        const activeStream = ttsStream;
+        ttsStream = null;
+        activeStream?.close();
+        player?.stop();
+        tts?.cancel();
+
+        const activeMic = mic;
+        mic = null;
+        if (activeMic) await activeMic.stop().catch(() => {});
+
+        const activeSession = sttSession;
+        sttSession = null;
+        if (activeSession) {
+          try {
+            const final = await activeSession.finalize();
+            currentCommitted = final.committed;
+            renderTranscript(final.committed, "");
+          } catch {}
+        }
+
+        toggleBtn.textContent = "Start";
+        toggleBtn.disabled = false;
+        lastUiMode = "";
+        syncStatusUi();
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        if (!stt || !tts) return;
+        void (running ? stopPipeline() : startPipeline());
+      });
+
+      clearBtn.addEventListener("click", () => {
+        if (running) return;
+        archivedText = "";
+        currentCommitted = "";
+        renderTranscript("", "");
+      });
+
+      void init();
+    </script>
+  </body>
+</html>

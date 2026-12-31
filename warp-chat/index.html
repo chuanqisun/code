@@ -8,11 +8,15 @@
     <title>Warp Voice Chat</title>
     <style>
       :root {
+        --canvas: #f2f2f4;
         --bg: #fff;
         --fg: #111;
         --muted: #737373;
-        --border: #e5e5e5;
-        --surface: #f7f7f7;
+        --border: #e4e4e7;
+        --surface: #f7f7f8;
+        --shadow: 0 12px 36px rgba(0, 0, 0, 0.07);
+        --scroll-thumb: rgba(0, 0, 0, 0.16);
+        --scroll-hover: rgba(0, 0, 0, 0.28);
         --btn-bg: #111;
         --btn-fg: #fff;
         --rec: #dc2626;
@@ -20,11 +24,15 @@
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #0a0a0a;
+          --canvas: #050506;
+          --bg: #0f0f11;
           --fg: #f5f5f5;
           --muted: #8a8a8a;
-          --border: #262626;
-          --surface: #141414;
+          --border: #232327;
+          --surface: #18181b;
+          --shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+          --scroll-thumb: rgba(255, 255, 255, 0.14);
+          --scroll-hover: rgba(255, 255, 255, 0.26);
           --btn-bg: #f5f5f5;
           --btn-fg: #0a0a0a;
           --rec: #ef4444;
@@ -38,12 +46,18 @@
       body {
         height: 100%;
         margin: 0;
-        background: var(--bg);
+        background: var(--canvas);
         color: var(--fg);
         font:
           15px/1.6 system-ui,
           -apple-system,
           sans-serif;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
       }
       [hidden] {
         display: none !important;
@@ -51,17 +65,33 @@
       .app {
         display: flex;
         flex-direction: column;
-        height: 100dvh;
-        max-width: 560px;
-        margin: 0 auto;
-        padding: 20px 20px 24px;
+        width: 100%;
+        max-width: 580px;
+        height: 100%;
+        max-height: 860px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      @media (max-width: 600px) {
+        body {
+          padding: 0;
+        }
+        .app {
+          max-height: none;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
       }
       header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding-bottom: 14px;
+        padding: 16px 22px 14px;
         border-bottom: 1px solid var(--border);
       }
       h1 {
@@ -101,11 +131,28 @@
       }
       .log {
         flex: 1;
+        min-height: 0;
         overflow-y: auto;
-        padding: 20px 0;
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) transparent;
+        padding: 20px 22px;
         display: flex;
         flex-direction: column;
         gap: 16px;
+      }
+      .log::-webkit-scrollbar {
+        width: 6px;
+      }
+      .log::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .log::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border-radius: 999px;
+      }
+      .log::-webkit-scrollbar-thumb:hover {
+        background: var(--scroll-hover);
       }
       .log:empty::before {
         content: attr(data-placeholder);
@@ -144,7 +191,7 @@
         word-wrap: break-word;
       }
       .footer {
-        padding-top: 14px;
+        padding: 14px 22px 20px;
         border-top: 1px solid var(--border);
         display: flex;
         flex-direction: column;
