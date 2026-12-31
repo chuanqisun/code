@@ -115,9 +115,8 @@
         color: inherit;
         font: 13px/1 inherit;
       }
-      .key-btn {
-        height: 30px;
-        padding: 0 10px;
+      .key-btn,
+      .rate-btn {
         border: 1px solid var(--border);
         border-radius: 6px;
         background: transparent;
@@ -125,7 +124,18 @@
         font: 500 12px/1 inherit;
         cursor: pointer;
       }
-      .key-btn:hover {
+      .key-btn {
+        height: 30px;
+        padding: 0 10px;
+      }
+      .rate-btn {
+        height: 24px;
+        min-width: 42px;
+        padding: 0 8px;
+        font-variant-numeric: tabular-nums;
+      }
+      .key-btn:hover,
+      .rate-btn:hover {
         color: var(--fg);
         border-color: var(--muted);
       }
@@ -206,31 +216,11 @@
         font-size: 13px;
         color: var(--muted);
       }
-      .status-left {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-      }
+      .status-left,
       .status-right {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
-      }
-      .rate-btn {
-        height: 24px;
-        min-width: 42px;
-        padding: 0 8px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: transparent;
-        color: var(--muted);
-        font: 500 12px/1 inherit;
-        font-variant-numeric: tabular-nums;
-        cursor: pointer;
-      }
-      .rate-btn:hover {
-        color: var(--fg);
-        border-color: var(--muted);
+        gap: 8px;
       }
       .dot {
         width: 8px;
@@ -307,8 +297,8 @@
     </div>
 
     <script type="module">
-      import { SpeechEngine as SttEngine, MicrophoneCapture, downloadModel, MODEL_BYTE_LENGTH } from "https://esm.sh/warp-stt@0.2.0";
-      import { SpeechEngine as TtsEngine, AudioPlayer } from "https://esm.sh/warp-tts@0.1.1";
+      import { Transcriber, WorkerTranscriber, Microphone, modelCache } from "https://esm.sh/warp-stt@0.3.1";
+      import { Synthesizer, Speaker } from "https://esm.sh/warp-tts@0.2.1";
 
       const BASETEN_URL = "https://inference.baseten.co/v1/chat/completions";
       const MODEL = "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast";
@@ -316,6 +306,7 @@
       const SYSTEM_PROMPT =
         "Reply out loud in natural, casual spoken English. Keep it short, one to two sentences. " +
         "Use plain words only, no lists, markdown, emojis, or special characters, and spell out symbols as words.";
+      const RATES = [1, 1.2, 1.5, 2];
 
       const $ = (id) => document.getElementById(id);
       const [keyInput, keySave, keyToggle, logEl, dotEl, statusEl, errorEl, rateBtn, talkBtn] = [
@@ -330,32 +321,23 @@
         "talk",
       ].map($);
 
-      const RATES = [1, 1.2, 1.5, 2];
-      let rateIdx = 0;
-
-      // In-memory conversation thread (new thread on every reload).
       const messages = [{ role: "system", content: SYSTEM_PROMPT }];
+      let rateIdx = 0;
 
       let stt = null;
       let tts = null;
-      let player = null;
+      let audioCtx = null;
+      let speaker = null;
+      let mic = null;
+      let micStart = null;
+      let sttTask = null;
+      let activeAbort = null;
+      let activeTimeline = null;
+
       let turnGen = 0;
       let holding = false;
       let activePointerId = null;
       let spaceHeld = false;
-      let mic = null;
-      let micStart = null;
-      let sttSession = null;
-      let activeAbort = null;
-      let activeTimeline = null;
-
-      rateBtn.addEventListener("click", () => {
-        rateIdx = (rateIdx + 1) % RATES.length;
-        const rate = RATES[rateIdx];
-        rateBtn.textContent = `${rate}x`;
-        activeTimeline?.setRate(rate);
-        rateBtn.blur();
-      });
 
       // ---- API key (localStorage only) ----
 
@@ -389,7 +371,15 @@
       });
       syncKeyUi(false);
 
-      // ---- Minimal UI helpers ----
+      rateBtn.addEventListener("click", () => {
+        rateIdx = (rateIdx + 1) % RATES.length;
+        const rate = RATES[rateIdx];
+        rateBtn.textContent = `${rate}x`;
+        activeTimeline?.setRate(rate);
+        rateBtn.blur();
+      });
+
+      // ---- UI helpers ----
 
       const setError = (err) => {
         errorEl.textContent = err ? (err instanceof Error ? err.message : String(err)) : "";
@@ -422,25 +412,55 @@
         return latencyEl;
       }
 
-      // ---- Cancel all active STT / LLM / TTS work immediately ----
+      // ---- Audio lifecycle & cancellation ----
 
-      function cancelAll() {
+      function ensureAudio() {
+        // Must run synchronously inside a user gesture for iOS Safari autoplay and silent-switch bypass.
+        if ("audioSession" in navigator) navigator.audioSession.type = "play-and-record";
+        if (!audioCtx || audioCtx.state === "closed") {
+          const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+          audioCtx = new AudioCtx();
+          speaker = new Speaker({ audioContext: audioCtx });
+        }
+        void speaker.unlock().catch(() => {});
+      }
+
+      function cancelTurn() {
         turnGen++;
         activeAbort?.abort();
         activeAbort = null;
         activeTimeline?.dispose();
         activeTimeline = null;
-        player?.stop();
+        speaker?.stop();
         tts?.cancel();
-        sttSession = null;
-        if (mic) {
-          const m = mic;
-          mic = null;
-          void m.stop().catch(() => {});
-        }
+        sttTask = null;
+        const m = mic;
+        mic = null;
+        if (m) void m.stop().catch(() => {});
       }
 
-      // ---- Hold to speak (half-duplex STT) -> release to send (LLM -> batch TTS) ----
+      function resetHoldUi() {
+        holding = false;
+        activePointerId = null;
+        spaceHeld = false;
+        talkBtn.classList.remove("holding");
+        talkBtn.textContent = "Hold to talk";
+      }
+
+      function teardownAudio() {
+        resetHoldUi();
+        cancelTurn();
+        const sp = speaker;
+        speaker = null;
+        void sp?.dispose().catch(() => {});
+        const ctx = audioCtx;
+        audioCtx = null;
+        if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
+        if ("audioSession" in navigator) navigator.audioSession.type = "auto";
+        if (stt && tts) setStatus("Ready");
+      }
+
+      // ---- Hold to speak (half-duplex STT) -> release to send (LLM -> WSOLA TTS) ----
 
       function beginHold() {
         if (!stt || !tts || holding) return;
@@ -452,8 +472,8 @@
         }
 
         setError("");
-        cancelAll();
-        void player.unlock().catch(() => {});
+        cancelTurn();
+        ensureAudio();
 
         const myGen = turnGen;
         holding = true;
@@ -461,27 +481,26 @@
         talkBtn.textContent = "Release to send";
         setStatus("Listening…", "recording");
 
-        const nextSession = stt.createSession({ mode: "half-duplex", language: "en" });
-        const nextMic = new MicrophoneCapture();
-        sttSession = nextSession;
-
+        const nextMic = new Microphone({ audioContext: audioCtx });
         micStart = nextMic
           .start({
-            constraints: { echoCancellation: false, noiseSuppression: false },
             onLevel: (rms) => holding && myGen === turnGen && setStatus("Listening…", "recording", rms),
-            onChunk: (pcm16k) => holding && myGen === turnGen && nextSession.push(pcm16k),
           })
           .then(() => {
             if (!holding || myGen !== turnGen) return nextMic.stop().catch(() => {});
             mic = nextMic;
+            sttTask = (async () => {
+              let final = null;
+              for await (const u of stt.stream(nextMic, { mode: "half-duplex", language: "en" })) {
+                final = u;
+              }
+              return final?.committed.trim() ?? "";
+            })();
           })
           .catch((err) => {
             void nextMic.stop().catch(() => {});
             if (myGen === turnGen) {
-              holding = false;
-              sttSession = null;
-              talkBtn.classList.remove("holding");
-              talkBtn.textContent = "Hold to talk";
+              resetHoldUi();
               setStatus("Ready");
               setError(err);
             }
@@ -504,55 +523,62 @@
         mic = null;
         if (activeMic) await activeMic.stop().catch(() => {});
 
-        const activeSession = sttSession;
-        sttSession = null;
-        if (cancelled || myGen !== turnGen || !activeSession) {
+        const task = sttTask;
+        sttTask = null;
+        if (cancelled || myGen !== turnGen || !task) {
+          await task?.catch(() => {});
           if (myGen === turnGen) setStatus("Ready");
           return;
         }
 
         setStatus("Transcribing…");
-        const transcript = activeSession.finalize().committed.trim();
-        const sttMs = performance.now() - releaseAt;
-        if (!transcript) {
-          setStatus("Ready");
+        const transcript = await task.catch((err) => {
+          if (myGen === turnGen) setError(err);
+          return "";
+        });
+        if (myGen !== turnGen || !transcript) {
+          if (myGen === turnGen) setStatus("Ready");
           return;
         }
 
-        void runTurn(transcript, myGen, sttMs);
+        void runTurn(transcript, myGen, performance.now() - releaseAt);
       }
 
       async function playReply(reply, abort, onFirst) {
-        await player.unlock();
+        if (!speaker) return;
+        await speaker.unlock();
         if (abort.signal.aborted) return;
 
-        const rate = RATES[rateIdx];
-        const tl = (activeTimeline = player.createTimeline({ segments: 1, rate }));
+        const tl = (activeTimeline = speaker.createTimeline({ segments: 1, rate: RATES[rateIdx] }));
         const ended = new Promise((resolve) => {
           tl.onEnded(resolve);
           abort.signal.addEventListener("abort", resolve, { once: true });
         });
 
-        let started = false;
-        for await (const chunk of tts.stream(reply, { signal: abort.signal })) {
-          if (abort.signal.aborted || !tl.active) return;
-          tl.appendSegment(0, chunk.pcm, {
-            final: false,
-            ...(started ? {} : { expectedSamples: chunk.expectedTotalSamples }),
-            transfer: true,
-          });
-          if (!started) {
-            started = true;
-            onFirst();
-            tl.seek(0, 0, { rate: RATES[rateIdx] });
+        try {
+          let started = false;
+          for await (const chunk of tts.stream(reply, { signal: abort.signal })) {
+            if (abort.signal.aborted || !tl.active) return;
+            tl.appendSegment(0, chunk.pcm, {
+              final: false,
+              ...(started ? {} : { expectedSamples: chunk.expectedTotalSamples }),
+              transfer: true,
+            });
+            if (!started) {
+              started = true;
+              onFirst();
+              tl.seek(0, 0, { rate: RATES[rateIdx] });
+            }
           }
-        }
 
-        if (started && !abort.signal.aborted && tl.active) {
-          tl.appendSegment(0, new Float32Array(0), { final: true });
-          await ended;
+          if (started && !abort.signal.aborted && tl.active) {
+            tl.appendSegment(0, new Float32Array(0), { final: true });
+            await ended;
+          }
+        } finally {
+          tl.dispose();
+          if (activeTimeline === tl) activeTimeline = null;
         }
-        if (activeTimeline === tl) activeTimeline = null;
       }
 
       async function runTurn(userText, myGen, sttMs) {
@@ -588,14 +614,18 @@
           const { choices } = await res.json();
           const llmMs = performance.now() - llmStart;
           const reply = choices?.[0]?.message?.content?.trim();
-          if (myGen !== turnGen || !reply) return;
+          if (myGen !== turnGen || !reply) {
+            if (myGen === turnGen) setStatus("Ready");
+            return;
+          }
 
           messages.push({ role: "user", content: userText }, { role: "assistant", content: reply });
           const latencyEl = appendLog("assistant", reply);
 
-          // Batch TTS played through AudioTimeline for pitch-preserving WSOLA speech rate.
           const ttsStart = performance.now();
           await playReply(reply, abort, () => {
+            if (myGen !== turnGen) return;
+            setStatus("Speaking…", "speaking");
             const ttsMs = performance.now() - ttsStart;
             const ttsStr = ttsMs < 1 ? ttsMs.toFixed(1) : String(Math.round(ttsMs));
             if (latencyEl) {
@@ -612,7 +642,7 @@
         }
       }
 
-      // ---- Hold-to-talk input bindings (pointer + Spacebar) ----
+      // ---- Hold-to-talk input & page lifecycle bindings ----
 
       talkBtn.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -659,27 +689,31 @@
         void endHold(false);
       });
 
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) teardownAudio();
+      });
+      window.addEventListener("pagehide", teardownAudio);
+
       // ---- Initialize local WASM STT + TTS ----
 
       try {
-        const [modelBytes, ttsEngine] = await Promise.all([
-          downloadModel({
+        const [model, ttsEngine] = await Promise.all([
+          modelCache.download({
             onProgress: ({ loaded, total }) => {
-              const pct = Math.min(100, Math.round((loaded / (total || MODEL_BYTE_LENGTH)) * 100));
+              const pct = Math.min(100, Math.round((loaded / (total || modelCache.byteLength)) * 100));
               setStatus(`Loading STT model… ${pct}%`);
             },
           }),
-          TtsEngine.create(),
+          Synthesizer.create(),
         ]);
 
         setStatus("Unpacking STT model…");
-        stt = await SttEngine.create({ modelBytes });
+        try {
+          stt = await WorkerTranscriber.create({ model });
+        } catch {
+          stt = await Transcriber.create({ model });
+        }
         tts = ttsEngine;
-        player = new AudioPlayer({
-          onStateChange: ({ playing }) => {
-            if (!holding) setStatus(playing ? "Speaking…" : "Ready", playing ? "speaking" : "idle");
-          },
-        });
 
         talkBtn.textContent = "Hold to talk";
         talkBtn.disabled = false;
