@@ -60,6 +60,7 @@
 
 ## Experiments Feed
 
+- [Warp Feedback](./warp-feedback/) confuse your brain by hearing what you just said #experiment
 - [Warp Chat](./warp-chat/) insanely fast chat experience #llm#nlp
 - [Warp STT](https://chuanqisun.github.io/warp-stt/) neural speech recognizer in 16mb #nlp#demo#library
 - [Warp TTS](https://chuanqisun.github.io/warp-tts/) scrubing neural speech engine #nlp#demo#library
