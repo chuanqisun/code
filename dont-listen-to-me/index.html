@@ -66,10 +66,21 @@
         letter-spacing: -0.01em;
       }
 
-      .sub {
+      .sub,
+      .credit {
         margin: 0;
         font-size: 13px;
         color: var(--muted);
+      }
+
+      .credit a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .credit a:hover {
+        color: var(--fg);
       }
 
       .controls {
@@ -111,7 +122,6 @@
         gap: 8px;
         font-size: 13px;
         color: var(--muted);
-        min-width: 0;
       }
 
       .dot {
@@ -162,22 +172,6 @@
       .error:empty {
         display: none;
       }
-
-      .credit {
-        margin: 0;
-        font-size: 13px;
-        color: var(--muted);
-      }
-
-      .credit a {
-        color: inherit;
-        text-decoration: underline;
-        text-underline-offset: 2px;
-      }
-
-      .credit a:hover {
-        color: var(--fg);
-      }
     </style>
   </head>
   <body>
@@ -207,8 +201,8 @@
     <p id="error" class="error"></p>
 
     <script type="module">
-      import { Transcriber, WorkerTranscriber, Microphone, modelCache } from "https://esm.sh/warp-stt@0.3.0";
-      import { Synthesizer, Speaker } from "https://esm.sh/warp-tts@0.2.0";
+      import { Transcriber, WorkerTranscriber, Microphone, modelCache } from "https://esm.sh/warp-stt@0.3.1";
+      import { Synthesizer, Speaker } from "https://esm.sh/warp-tts@0.2.1";
 
       const toggleBtn = document.getElementById("toggle");
       const clearBtn = document.getElementById("clear");
@@ -223,26 +217,26 @@
 
       let stt = null;
       let tts = null;
+      let audioCtx = null;
       let mic = null;
       let speaker = null;
       let ttsSession = null;
       let sttTask = null;
+      let flushTimer = null;
+      let active = false;
+      let runId = 0;
 
-      let running = false;
-      let paused = false;
-      let speaking = false;
-      let lastUiMode = "";
-      let currentCommitted = "";
-
-      let idleFlushTimer = null;
-      let speakingOffTimer = null;
-      let resumeTimer = null;
-
-      function setError(err) {
+      const setError = (err) => {
         errorEl.textContent = err ? (err instanceof Error ? err.message : String(err)) : "";
+      };
+
+      function setStatus(mode, label) {
+        dot.className = mode === "idle" ? "dot" : `dot ${mode}`;
+        if (mode === "idle") dot.style.transform = "";
+        statusText.textContent = label;
       }
 
-      function renderTranscript(committed, pending) {
+      function render(committed, pending) {
         if (!committed && !pending) {
           transcriptEl.textContent = "";
           clearBtn.hidden = true;
@@ -254,259 +248,172 @@
         committedSpan.textContent = committed;
         pendingSpan.textContent = pending ? (committed ? ` ${pending}` : pending) : "";
         transcriptEl.scrollTop = transcriptEl.scrollHeight;
-        clearBtn.hidden = running;
+        clearBtn.hidden = active;
       }
 
-      function syncStatusUi() {
-        const mode = !running ? "idle" : paused ? "paused" : speaking ? "speaking" : "listening";
-        if (mode === lastUiMode) return;
-        lastUiMode = mode;
-
-        if (mode === "idle") {
-          dot.className = "dot";
-          dot.style.transform = "";
-          statusText.textContent = "Ready";
-        } else if (mode === "paused") {
-          dot.className = "dot";
-          dot.style.transform = "";
-          statusText.textContent = "Paused";
-        } else if (mode === "speaking") {
-          dot.className = "dot speaking";
-          statusText.textContent = "Streaming…";
-        } else {
-          dot.className = "dot listening";
-          statusText.textContent = "Listening…";
-        }
-      }
-
-      function updateMicLevel(rms) {
-        if (!running || paused) return;
-        const scale = 1 + Math.min(0.8, rms * 8);
-        dot.style.transform = `scale(${scale.toFixed(2)})`;
-      }
-
-      function clearTimers() {
-        if (idleFlushTimer !== null) {
-          clearTimeout(idleFlushTimer);
-          idleFlushTimer = null;
-        }
-        if (speakingOffTimer !== null) {
-          clearTimeout(speakingOffTimer);
-          speakingOffTimer = null;
-        }
-        if (resumeTimer !== null) {
-          clearTimeout(resumeTimer);
-          resumeTimer = null;
-        }
-      }
-
-      function openTtsSession() {
-        ttsSession?.dispose();
-        // minWords: 3 + targetBufferMs: 500 keeps a smooth playback cushion across STT's 250-800 ms hops.
-        ttsSession = tts.createSession({
-          minWords: 3,
-          onCancel: () => speaker.stop(),
-        });
-        void speaker.play(ttsSession, { targetBufferMs: 500 }).catch((err) => {
-          if (running && !paused) setError(err);
-        });
-      }
-
-      function pauseForBackground() {
-        if (!running || paused) return;
-        paused = true;
-        speaking = false;
-        clearTimers();
-
-        mic?.setMuted(true);
-        renderTranscript(currentCommitted, "");
-
-        // Drop pending TTS audio/text while keeping the mic stream and iOS audio routing warm.
-        const activeSession = ttsSession;
-        ttsSession = null;
-        activeSession?.dispose();
-        syncStatusUi();
-      }
-
-      function scheduleResume() {
-        if (!running || !paused || document.hidden || !document.hasFocus()) return;
-        if (resumeTimer !== null) clearTimeout(resumeTimer);
-        resumeTimer = setTimeout(async () => {
-          resumeTimer = null;
-          if (!running || !paused || document.hidden || !document.hasFocus()) return;
-          try {
-            await speaker.unlock();
-          } catch {
-            // ignore resume errors; user can Stop/Start if needed
-          }
-          if (!running || !paused || document.hidden || !document.hasFocus()) return;
-          openTtsSession();
-          paused = false;
-          mic?.setMuted(false);
-          syncStatusUi();
-        }, 150);
-      }
-
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) pauseForBackground();
-        else scheduleResume();
-      });
-      window.addEventListener("blur", pauseForBackground);
-      window.addEventListener("focus", scheduleResume);
-      window.addEventListener("pagehide", () => {
-        if (running) void stopPipeline();
-      });
-
-      async function init() {
-        try {
-          const [model, ttsEngine] = await Promise.all([
-            modelCache.download({
-              onProgress: ({ loaded, total }) => {
-                const denom = total || modelCache.byteLength;
-                const pct = Math.min(100, Math.round((loaded / denom) * 100));
-                statusText.textContent = `Loading STT model… ${pct}%`;
-              },
-            }),
-            Synthesizer.create(),
-          ]);
-
-          statusText.textContent = "Unpacking STT model…";
-          // Run STT in a dedicated Web Worker so inference never stalls main-thread Speaker pulls.
-          try {
-            stt = await WorkerTranscriber.create({ model });
-          } catch {
-            stt = await Transcriber.create({ model });
-          }
-          tts = ttsEngine;
-
-          const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
-          const audioContext = new AudioCtx();
-          mic = new Microphone({ audioContext });
-          speaker = new Speaker({
-            audioContext,
-            onStateChange: ({ playing }) => {
-              if (!running || paused) return;
-              if (playing) {
-                if (speakingOffTimer !== null) {
-                  clearTimeout(speakingOffTimer);
-                  speakingOffTimer = null;
-                }
-                speaking = true;
-                syncStatusUi();
-              } else if (speaking && speakingOffTimer === null) {
-                // Debounce brief inter-word pauses so the status indicator stays steady.
-                speakingOffTimer = setTimeout(() => {
-                  speakingOffTimer = null;
-                  speaking = false;
-                  syncStatusUi();
-                }, 400);
-              }
-            },
-          });
-
-          toggleBtn.textContent = "Start";
-          toggleBtn.disabled = false;
-          lastUiMode = "";
-          syncStatusUi();
-        } catch (err) {
-          setError(err);
-          statusText.textContent = "Load failed";
-        }
-      }
-
-      async function startPipeline() {
+      async function start() {
+        const id = ++runId;
         setError("");
         toggleBtn.disabled = true;
+        render("", "");
 
-        // Bypass the iPhone silent switch before mic opens without conflicting with capture.
+        // Configure audio session and create AudioContext synchronously inside the tap gesture.
         if ("audioSession" in navigator) navigator.audioSession.type = "play-and-record";
+        const AudioCtx = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const m = new Microphone({ audioContext: ctx });
+        const sp = new Speaker({
+          audioContext: ctx,
+          onStateChange: ({ playing }) => {
+            if (active && id === runId) setStatus(playing ? "speaking" : "listening", playing ? "Streaming…" : "Listening…");
+          },
+        });
+        audioCtx = ctx;
+        mic = m;
+        speaker = sp;
 
         try {
-          await Promise.all([speaker.unlock(), mic.start({ onLevel: updateMicLevel })]);
+          await Promise.all([
+            sp.unlock(),
+            m.start({
+              constraints: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+              onLevel: (rms) => {
+                if (active && id === runId) dot.style.transform = `scale(${(1 + Math.min(0.8, rms * 14)).toFixed(2)})`;
+              },
+            }),
+          ]);
+          // Re-ensure context is running if iOS getUserMedia() permission or route switch interrupted it.
+          await sp.unlock();
         } catch (err) {
-          await mic.stop().catch(() => {});
-          if ("audioSession" in navigator) navigator.audioSession.type = "auto";
-          setError(err);
-          toggleBtn.disabled = false;
+          if (id === runId) await stop(err);
+          else await cleanupOrphan(m, sp, ctx);
           return;
         }
 
-        running = true;
-        paused = false;
-        speaking = false;
-        currentCommitted = "";
-        renderTranscript("", "");
+        if (id !== runId) {
+          await cleanupOrphan(m, sp, ctx);
+          return;
+        }
 
-        openTtsSession();
+        active = true;
+        ttsSession = tts.createSession({ minWords: 3, onCancel: () => sp.stop() });
+        void sp.play(ttsSession, { targetBufferMs: 500 }).catch((err) => {
+          if (active && id === runId) setError(err);
+        });
 
         sttTask = (async () => {
           try {
-            for await (const u of stt.stream(mic, { mode: "full-duplex", preset: "speed", language: "en" })) {
+            for await (const u of stt.stream(m, { mode: "full-duplex", preset: "speed", language: "en" })) {
               if (u.isFinal) {
-                currentCommitted = u.committed;
-                renderTranscript(u.committed, "");
+                render(u.committed, "");
                 break;
               }
-              if (!running || paused || !ttsSession) continue;
-              currentCommitted = u.committed;
-              renderTranscript(u.committed, u.pending);
-              if (u.committedDelta) {
+              if (!active || id !== runId) continue;
+              render(u.committed, u.pending);
+              if (u.committedDelta && ttsSession) {
                 ttsSession.push(`${u.committedDelta} `);
-                // Flush short utterances after a real pause so 1-2 word phrases still play.
-                if (idleFlushTimer !== null) clearTimeout(idleFlushTimer);
-                idleFlushTimer = setTimeout(() => {
-                  idleFlushTimer = null;
-                  if (running && !paused) ttsSession?.flush();
-                }, 900);
+                clearTimeout(flushTimer);
+                flushTimer = setTimeout(() => ttsSession?.flush(), 800);
               }
             }
           } catch (err) {
-            if (running) setError(err);
+            if (id === runId) {
+              sttTask = null;
+              void stop(err);
+            }
           }
         })();
 
         toggleBtn.textContent = "Stop";
         toggleBtn.disabled = false;
-        lastUiMode = "";
-        syncStatusUi();
+        setStatus("listening", "Listening…");
       }
 
-      async function stopPipeline() {
+      async function cleanupOrphan(m, sp, ctx) {
+        await m.stop().catch(() => {});
+        await sp.dispose().catch(() => {});
+        if (ctx.state !== "closed") await ctx.close().catch(() => {});
+      }
+
+      async function stop(err) {
+        if (!active && !mic && !speaker && !audioCtx) return;
+        runId++;
+        active = false;
         toggleBtn.disabled = true;
-        running = false;
-        paused = false;
-        speaking = false;
-        clearTimers();
+        clearTimeout(flushTimer);
+        flushTimer = null;
 
-        // Silence TTS first so finalizing STT does not enqueue more audio.
-        const activeSession = ttsSession;
+        const session = ttsSession;
         ttsSession = null;
-        activeSession?.dispose();
+        session?.dispose();
+        speaker?.stop();
 
-        await mic?.stop().catch(() => {});
-        const activeTask = sttTask;
+        const m = mic;
+        mic = null;
+        await m?.stop().catch(() => {});
+
+        const task = sttTask;
         sttTask = null;
-        if (activeTask) await activeTask.catch(() => {});
+        await task?.catch(() => {});
+
+        const sp = speaker;
+        speaker = null;
+        await sp?.dispose().catch(() => {});
+
+        const ctx = audioCtx;
+        audioCtx = null;
+        if (ctx && ctx.state !== "closed") await ctx.close().catch(() => {});
+
         if ("audioSession" in navigator) navigator.audioSession.type = "auto";
 
+        if (err) setError(err);
         toggleBtn.textContent = "Start";
         toggleBtn.disabled = false;
-        lastUiMode = "";
-        syncStatusUi();
+        clearBtn.hidden = !transcriptEl.textContent;
+        setStatus("idle", "Ready");
       }
+
+      // Stop cleanly on app switch or screen lock so iOS never strands audio routing or buffers.
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) void stop();
+      });
+      window.addEventListener("pagehide", () => void stop());
 
       toggleBtn.addEventListener("click", () => {
         if (!stt || !tts) return;
-        void (running ? stopPipeline() : startPipeline());
+        void (active ? stop() : start());
       });
 
       clearBtn.addEventListener("click", () => {
-        if (running) return;
-        currentCommitted = "";
-        renderTranscript("", "");
+        if (!active) render("", "");
       });
 
-      void init();
+      try {
+        const [model, ttsEngine] = await Promise.all([
+          modelCache.download({
+            onProgress: ({ loaded, total }) => {
+              const pct = Math.min(100, Math.round((loaded / (total || modelCache.byteLength)) * 100));
+              statusText.textContent = `Loading STT model… ${pct}%`;
+            },
+          }),
+          Synthesizer.create(),
+        ]);
+
+        statusText.textContent = "Unpacking STT model…";
+        try {
+          stt = await WorkerTranscriber.create({ model });
+        } catch {
+          stt = await Transcriber.create({ model });
+        }
+        tts = ttsEngine;
+
+        toggleBtn.textContent = "Start";
+        toggleBtn.disabled = false;
+        setStatus("idle", "Ready");
+      } catch (err) {
+        setError(err);
+        setStatus("idle", "Load failed");
+      }
     </script>
   </body>
 </html>
