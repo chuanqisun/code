@@ -60,7 +60,8 @@
 
 ## Experiments Feed
 
-- [Warp TTS](https://chuanqisun.github.io/warp-tts/) scrubing neural speech engine #nlp#demo
+- [Warp STT](https://chuanqisun.github.io/warp-stt/) neural speech recognizer in 16mb #nlp#demo#library
+- [Warp TTS](https://chuanqisun.github.io/warp-tts/) scrubing neural speech engine #nlp#demo#library
 - [Continuous UI](./continuous-ui/) continous UI #demo#interaction#mediapipe
 - [Bench](https://github.com/chuanqisun/bench) benchmarks for LLM providers #benchmark#reference
 - [Papershop](https://chuanqisun.github.io/papershop/) paper based pixel art sandbox #cv#sketch
